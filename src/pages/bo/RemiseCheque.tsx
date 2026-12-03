@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { dataService } from "@/lib/dataService";
-import type { Dossier, AgenceLookup } from "@/lib/dataService";
+import type { Dossier, AgenceLookup, SystemUser } from "@/lib/dataService";
 import {
   Package,
   Search,
@@ -26,6 +26,9 @@ export default function RemiseCheque() {
   const [agenceDestination, setAgenceDestination] = useState("Rabat Agdal");
   const [modeEnvoi, setModeEnvoi] = useState("");
   const [agences, setAgences] = useState<AgenceLookup[]>([]);
+  const [agencyUsers, setAgencyUsers] = useState<SystemUser[]>([]);
+  const [agencyRecipientId, setAgencyRecipientId] = useState("");
+  const [loadingAgencyUsers, setLoadingAgencyUsers] = useState(false);
   const [typeExpedition, setTypeExpedition] = useState("camion"); // "camion" | "courrier"
   const [nomChauffeur, setNomChauffeur] = useState("");
 
@@ -56,6 +59,33 @@ export default function RemiseCheque() {
     };
     loadAgences();
   }, []);
+
+  useEffect(() => {
+    if (!isModalOpen || activeTab === "casa") return;
+    const branch = agences.find((agence) => agence.new_name === agenceDestination);
+    if (!branch?.new_branchid) {
+      setAgencyUsers([]);
+      setAgencyRecipientId("");
+      return;
+    }
+    let cancelled = false;
+    setLoadingAgencyUsers(true);
+    dataService.getActiveProfileUsers("Agence", undefined, branch.new_branchid)
+      .then((users) => {
+        if (cancelled) return;
+        setAgencyUsers(users);
+        setAgencyRecipientId(users[0]?.systemuserid ?? "");
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          console.error("Erreur de chargement des agents de l’agence", error);
+          setAgencyUsers([]);
+          setAgencyRecipientId("");
+        }
+      })
+      .finally(() => { if (!cancelled) setLoadingAgencyUsers(false); });
+    return () => { cancelled = true; };
+  }, [isModalOpen, activeTab, agenceDestination, agences]);
 
   const handleOpenRemise = (dossier: Dossier) => {
     setSelectedDossier(dossier);
@@ -97,17 +127,38 @@ export default function RemiseCheque() {
         });
       } else {
         const selectedAg = agences.find(a => a.new_name === agenceDestination);
+        if (!selectedAg?.new_branchid) {
+          throw new Error("L’agence de destination sélectionnée est introuvable.");
+        }
+        const selectedAgent = agencyUsers.find((user) => user.systemuserid === agencyRecipientId);
+        if (!selectedAgent) {
+          throw new Error("Sélectionnez un agent actif de l’agence avant de confirmer l’expédition.");
+        }
         const commentary = typeExpedition === "camion"
           ? "Expédié via Camion de la société"
           : `Expédié via Courrier (${modeEnvoi})`;
 
-        await dataService.updateDossier(selectedDossier.new_folderid, {
-          new_status: 130,
-          new_destination_branch_id: agenceDestination,
-          new_destination_branch_guid: selectedAg ? selectedAg.new_branchid : undefined,
-          new_commentaire_agence: commentary,
-          new_livreur_nom: typeExpedition === "camion" ? nomChauffeur : undefined
+        const transmission = await dataService.transmitDossier({
+          folderId: selectedDossier.new_folderid,
+          folderNumber: selectedDossier.new_folder_number,
+          dossierChanges: {
+            new_status: 130,
+            new_destination_branch_id: agenceDestination,
+            new_destination_branch_guid: selectedAg.new_branchid,
+            new_commentaire_agence: commentary,
+            new_livreur_nom: typeExpedition === "camion" ? nomChauffeur : undefined,
+          },
+          fromRole: "BO",
+          toRole: "Agence",
+          collectorId: selectedAgent.systemuserid,
+          branchId: selectedAg.new_branchid,
+          sendingComment: commentary,
         });
+        if (!transmission.notificationCreated) {
+          toast.warning("Chèque expédié", {
+            description: "La notification destinée à l’agent choisi n’a pas pu être créée.",
+          });
+        }
       }
       setSuccessMessage(isCasa ? "Chèque remis. Dossier clôturé." : "Chèque expédié à l’agence.");
       setSuccessModalOpen(true);
@@ -376,6 +427,27 @@ export default function RemiseCheque() {
 
                   <div>
                     <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 block mb-2">
+                      Agent responsable
+                    </label>
+                    <select
+                      required
+                      value={agencyRecipientId}
+                      disabled={loadingAgencyUsers || agencyUsers.length === 0}
+                      onChange={(event) => setAgencyRecipientId(event.target.value)}
+                      className="w-full p-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-500/20 disabled:opacity-60"
+                    >
+                      <option value="">{loadingAgencyUsers ? "Chargement des agents…" : "Sélectionner un agent"}</option>
+                      {agencyUsers.map((user) => (
+                        <option key={user.systemuserid} value={user.systemuserid}>{user.fullname}</option>
+                      ))}
+                    </select>
+                    {agencyUsers.length === 0 && !loadingAgencyUsers && (
+                      <p className="mt-1 text-xs text-rose-600">Aucun agent actif n’est configuré pour cette agence.</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 block mb-2">
                       Moyen d'Expédition
                     </label>
                     <div className="flex gap-4 mb-3">
@@ -445,7 +517,7 @@ export default function RemiseCheque() {
                 Annuler
               </button>
               <button
-                disabled={activeTab === "casa" && !signatureChecked}
+                disabled={(activeTab === "casa" && !signatureChecked) || (activeTab !== "casa" && (!agencyRecipientId || loadingAgencyUsers))}
                 onClick={handleConfirmRemise}
                 className="px-6 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 disabled:text-slate-500 dark:disabled:text-slate-600 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-lg flex items-center gap-2 shadow-lg shadow-emerald-500/20 transition-all"
               >

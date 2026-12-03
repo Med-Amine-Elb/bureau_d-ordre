@@ -87,12 +87,25 @@ export default function DossierDetailPrescripteur() {
       return;
     }
     try {
-      await dataService.updateDossier(dossier.new_folderid, {
-        new_status: 50,
-        new_date_val_prescripteur: new Date().toISOString(),
-      }); // En transit vers BO
+      const boRecipientId = await dataService.getBoRecipientForPrescripteurReturn(dossier.new_folderid);
+      const transmission = await dataService.transmitDossier({
+        folderId: dossier.new_folderid,
+        folderNumber: dossier.new_folder_number,
+        dossierChanges: {
+          new_status: 50,
+          new_date_val_prescripteur: new Date().toISOString(),
+        },
+        fromRole: "Prescripteur",
+        toRole: "BO",
+        collectorId: boRecipientId,
+      });
+      if (!transmission.notificationCreated) {
+        toast.warning("Dossier transmis au BO", {
+          description: "Le dossier est revenu au BO, mais sa notification n’a pas pu être créée.",
+        });
+      }
       setShowValidationModal(false);
-      setSuccessMessage("Dossier validé.");
+      setSuccessMessage("Dossier validé et transmis au Bureau d’ordre.");
       setSuccessModalOpen(true);
       // Wait a bit before leaving
       setTimeout(() => navigate("/prescripteur/dossiers"), 2000);

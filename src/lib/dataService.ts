@@ -445,6 +445,8 @@ const getCurrentSystemUserId = async (): Promise<string> => {
 
   try {
     const context = await getContext();
+    const contextSystemUserId = context.user.systemUserId?.replace(/[{}]/g, "");
+    if (isGuid(contextSystemUserId)) return contextSystemUserId;
     const entraObjectId = context.user.objectId?.replace(/[{}]/g, "");
     if (isGuid(entraObjectId)) {
       const result = await SystemusersService.getAll({
@@ -1194,9 +1196,12 @@ export const dataService = {
     fromRole: TransmissionRole;
     toRole: TransmissionRole;
     collectorId: string;
+    additionalCollectorIds?: string[];
+    branchId?: string;
     sendingComment?: string;
   }): Promise<{ notificationCreated: boolean }> => {
-    if (!isGuid(input.folderId) || !isGuid(input.collectorId)) {
+    const recipientIds = Array.from(new Set([input.collectorId, ...(input.additionalCollectorIds ?? [])]));
+    if (!isGuid(input.folderId) || recipientIds.some((id) => !isGuid(id)) || (input.branchId && !isGuid(input.branchId))) {
       throw new Error("Le dossier et le destinataire doivent avoir des identifiants Dataverse valides.");
     }
     const senderId = await getCurrentSystemUserId();
@@ -1221,52 +1226,55 @@ export const dataService = {
       recipientId: input.collectorId,
       suppressAudit: true,
     });
-    const transmissionId = await createTransmissionRecord({
-      folderId: input.folderId,
-      folderNumber: input.folderNumber,
-      fromRole: input.fromRole,
-      toRole: input.toRole,
-      collectorId: input.collectorId,
-      sendingComment: input.sendingComment,
-    }, senderId);
-    let notificationCreated = false;
-    try {
-      await createTransmissionNotification({
-        transmissionId,
+    let notificationsCreated = 0;
+    for (const recipientId of recipientIds) {
+      const transmissionId = await createTransmissionRecord({
         folderId: input.folderId,
         folderNumber: input.folderNumber,
-        recipientId: input.collectorId,
-        senderName,
-      });
-      notificationCreated = true;
-    } catch (error) {
-      console.error("La transmission est enregistrée, mais la notification Dataverse a échoué :", error);
+        fromRole: input.fromRole,
+        toRole: input.toRole,
+        collectorId: recipientId,
+        sendingComment: input.sendingComment,
+        branchId: input.branchId,
+      }, senderId);
+      try {
+        await createTransmissionNotification({
+          transmissionId,
+          folderId: input.folderId,
+          folderNumber: input.folderNumber,
+          recipientId,
+          senderName,
+        });
+        notificationsCreated++;
+      } catch (error) {
+        console.error(`La notification Dataverse destinée à ${recipientId} a échoué :`, error);
+      }
+      try {
+        await createDossierAuditEventRecord({
+          folderId: input.folderId,
+          folderNumber: input.folderNumber,
+          context: {
+            actorRole: input.fromRole,
+            fromRole: input.fromRole,
+            toRole: input.toRole,
+            recipientId,
+          },
+          draft: {
+            type: "DossierTransmitted",
+            title: input.dossierChanges.new_status !== undefined
+              ? getDossierAuditStepLabel(input.dossierChanges.new_status)
+              : TRANSMISSION_AUDIT_STEP_LABELS[input.toRole],
+            description: `Dossier transmis par ${input.fromRole} au destinataire sélectionné dans ${input.toRole}.`,
+            reason: input.sendingComment,
+            previousStatus,
+            newStatus: input.dossierChanges.new_status,
+          },
+        });
+      } catch (error) {
+        notifyAuditWriteFailure(input.folderNumber, error);
+      }
     }
-    try {
-      await createDossierAuditEventRecord({
-        folderId: input.folderId,
-        folderNumber: input.folderNumber,
-        context: {
-          actorRole: input.fromRole,
-          fromRole: input.fromRole,
-          toRole: input.toRole,
-          recipientId: input.collectorId,
-        },
-        draft: {
-          type: "DossierTransmitted",
-          title: input.dossierChanges.new_status !== undefined
-            ? getDossierAuditStepLabel(input.dossierChanges.new_status)
-            : TRANSMISSION_AUDIT_STEP_LABELS[input.toRole],
-          description: `Dossier transmis par ${input.fromRole} au destinataire sélectionné dans ${input.toRole}.`,
-          reason: input.sendingComment,
-          previousStatus,
-          newStatus: input.dossierChanges.new_status,
-        },
-      });
-    } catch (error) {
-      notifyAuditWriteFailure(input.folderNumber, error);
-    }
-    return { notificationCreated };
+    return { notificationCreated: notificationsCreated === recipientIds.length };
   },
 
   completeCourierDelivery: async (folderId: string): Promise<void> => {
@@ -1283,8 +1291,10 @@ export const dataService = {
     acknowledgedById?: string,
   ): Promise<boolean> => {
     if (!isGuid(folderId)) throw new Error("Identifiant de dossier invalide.");
+    const currentUserId = acknowledgedById || await getCurrentSystemUserId();
+    if (!isGuid(currentUserId)) throw new Error("Utilisateur Dataverse invalide pour l’accusé de réception.");
     const result = await New_transmissionsService.getAll({
-      filter: `_new_folder_value eq ${folderId} and new_transmissionstatus eq 871840000`,
+      filter: `_new_folder_value eq ${folderId} and new_transmissionstatus eq 871840000 and _new_collector_value eq ${currentUserId}`,
       select: ["new_transmissionid", "_new_collector_value", "new_transmissiondate"],
       orderBy: ["new_transmissiondate desc"],
       top: 1,
@@ -1292,10 +1302,6 @@ export const dataService = {
     if (result.error) throw new Error("Impossible de retrouver la transmission à accuser.");
     const pending = result.data?.[0];
     if (!pending) return false;
-    const currentUserId = acknowledgedById || await getCurrentSystemUserId();
-    if (pending._new_collector_value?.toLowerCase() !== currentUserId.toLowerCase()) {
-      return false;
-    }
     const update = await New_transmissionsService.update(pending.new_transmissionid, {
       new_acknowledgmentdate: new Date().toISOString(),
       "new_AcknowledgedBy@odata.bind": `/systemusers(${currentUserId})`,
@@ -1333,6 +1339,58 @@ export const dataService = {
     return sortDossiersByRecentActivity((result.data ?? []).map(mapCrmEntityToDossier));
   },
 
+  getDossiersForCurrentDcf: async (): Promise<Dossier[]> => {
+    const profile = await dataService.getCurrentUserProfile();
+    if (profile.role !== "DCF") throw new Error("Un profil DCF est requis pour consulter les dossiers affectés.");
+    const result = await New_foldersService.getAll({
+      select: DOSSIER_SELECT_FIELDS,
+      filter: `_new_dcfcollector_value eq ${profile.systemUserId}`,
+    });
+    if (!result.success || result.error) throw new Error("Impossible de charger les dossiers affectés à votre compte DCF.");
+    return sortDossiersByRecentActivity((result.data ?? []).map(mapCrmEntityToDossier));
+  },
+
+  getDossiersForCurrentTreasury: async (): Promise<Dossier[]> => {
+    const profile = await dataService.getCurrentUserProfile();
+    if (profile.role !== "Trésorerie") throw new Error("Un profil Trésorerie est requis pour consulter les dossiers affectés.");
+    const result = await New_foldersService.getAll({
+      select: DOSSIER_SELECT_FIELDS,
+      filter: `_new_treasury_collector_id_value eq ${profile.systemUserId}`,
+    });
+    if (!result.success || result.error) throw new Error("Impossible de charger les dossiers affectés à votre compte Trésorerie.");
+    return sortDossiersByRecentActivity((result.data ?? []).map(mapCrmEntityToDossier));
+  },
+
+  getDossiersForCurrentAgencyUser: async (): Promise<Dossier[]> => {
+    const profile = await dataService.getCurrentUserProfile();
+    if (profile.role !== "Agence") throw new Error("Un profil Agence est requis pour consulter les dossiers qui vous sont transmis.");
+    if (!isGuid(profile.branchId)) throw new Error("Aucune agence valide n’est associée à votre profil.");
+    const transmissions = await New_transmissionsService.getAll({
+      filter: `new_torole eq ${TRANSMISSION_ROLE_CODES.Agence}`,
+      select: ["_new_folder_value", "_new_collector_value", "_new_branch_value", "new_transmissiondate"],
+      orderBy: ["new_transmissiondate desc"],
+    });
+    if (!transmissions.success || transmissions.error) throw new Error("Impossible de charger vos transmissions vers l’agence.");
+    const latestAssignmentByFolder = new Map<string, { branchId?: string; recipientId?: string }>();
+    for (const transmission of transmissions.data ?? []) {
+      const folderId = transmission._new_folder_value?.toLowerCase();
+      if (folderId && !latestAssignmentByFolder.has(folderId)) {
+        latestAssignmentByFolder.set(folderId, {
+          branchId: transmission._new_branch_value?.toLowerCase(),
+          recipientId: transmission._new_collector_value?.toLowerCase(),
+        });
+      }
+    }
+    const dossiers = await dataService.getDossiers();
+    const branchId = profile.branchId.toLowerCase();
+    return dossiers.filter((dossier) => {
+      const assignment = latestAssignmentByFolder.get(dossier.new_folderid.toLowerCase());
+      return !!assignment && assignment.recipientId === profile.systemUserId.toLowerCase() &&
+        assignment.branchId === branchId && dossier.new_destination_branch_guid?.toLowerCase() === branchId &&
+        [130, 140, 150].includes(dossier.new_status);
+    });
+  },
+
   createDossier: async (dossier: Partial<Dossier>): Promise<string> => {
     const crmEntity = mapDossierToCrmEntity(dossier);
     const result = await New_foldersService.create(crmEntity);
@@ -1361,6 +1419,36 @@ export const dataService = {
 
   updateDossierStatut: async (id: string, status: number): Promise<void> => {
     await dataService.updateDossier(id, { new_status: status });
+  },
+
+  getBoRecipientForPrescripteurReturn: async (folderId: string): Promise<string> => {
+    if (!isGuid(folderId)) throw new Error("Identifiant de dossier invalide.");
+    const result = await New_transmissionsService.getAll({
+      filter: `_new_folder_value eq ${folderId} and new_fromrole eq ${TRANSMISSION_ROLE_CODES.BO} and new_torole eq ${TRANSMISSION_ROLE_CODES.Prescripteur}`,
+      select: ["new_transmissionid", "_new_sentby_value", "new_transmissiondate"],
+      orderBy: ["new_transmissiondate desc"],
+      top: 1,
+    });
+    const recipientId = result.data?.[0]?._new_sentby_value;
+    if (!result.success || result.error || !isGuid(recipientId)) {
+      throw new Error("Impossible d’identifier l’agent BO qui vous a transmis ce dossier.");
+    }
+    return recipientId;
+  },
+
+  getBoRecipientForTreasuryReturn: async (folderId: string): Promise<string> => {
+    if (!isGuid(folderId)) throw new Error("Identifiant de dossier invalide.");
+    const result = await New_transmissionsService.getAll({
+      filter: `_new_folder_value eq ${folderId} and new_fromrole eq ${TRANSMISSION_ROLE_CODES.BO}`,
+      select: ["new_transmissionid", "_new_sentby_value", "new_transmissiondate"],
+      orderBy: ["new_transmissiondate desc"],
+      top: 1,
+    });
+    const recipientId = result.data?.[0]?._new_sentby_value;
+    if (!result.success || result.error || !isGuid(recipientId)) {
+      throw new Error("Impossible d’identifier l’agent BO auquel remettre le chèque.");
+    }
+    return recipientId;
   },
 
   updateDossier: async (id: string, dossier: Partial<Dossier>, auditContext?: AuditWriteContext): Promise<void> => {
@@ -1578,6 +1666,16 @@ export const dataService = {
     const role = TRANSMISSION_ROLE_BY_CODE[Number(profile.new_role)];
     if (!role) throw new Error("Le rôle de votre profil Dataverse n’est pas reconnu.");
 
+    let branchName = profile.new_branchname?.trim();
+    if (profile._new_branch_value) {
+      const branchResult = await New_branchsService.get(profile._new_branch_value, {
+        select: ["new_branchid", "new_name"],
+      });
+      if (branchResult.success && !branchResult.error && branchResult.data?.new_name?.trim()) {
+        branchName = branchResult.data.new_name.trim();
+      }
+    }
+
     return {
       systemUserId,
       userName: userResult.data.fullname.trim(),
@@ -1585,14 +1683,16 @@ export const dataService = {
       role,
       departmentId: profile._new_department_value,
       branchId: profile._new_branch_value,
-      branchName: profile.new_branchname,
+      branchName,
     };
   },
   getActiveProfileUsers: async (
     role: TransmissionRole,
     departmentId?: string,
+    branchId?: string,
   ): Promise<SystemUser[]> => {
     if (role === "Prescripteur" && !isGuid(departmentId)) return [];
+    if (role === "Agence" && !isGuid(branchId)) return [];
 
     const candidates = await dataService.getUserProfileCandidates();
     const profiles = await dataService.getUserProfiles(candidates);
@@ -1602,7 +1702,8 @@ export const dataService = {
       .filter((profile) =>
         profile.active &&
         profile.role === role &&
-        (role !== "Prescripteur" || profile.departmentId?.toLowerCase() === departmentId!.toLowerCase()),
+        (role !== "Prescripteur" || profile.departmentId?.toLowerCase() === departmentId!.toLowerCase()) &&
+        (role !== "Agence" || profile.branchId?.toLowerCase() === branchId!.toLowerCase()),
       )
       .flatMap((profile): SystemUser[] => {
         const account = candidateById.get(profile.userId.toLowerCase());

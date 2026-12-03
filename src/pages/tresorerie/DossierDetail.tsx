@@ -54,7 +54,7 @@ export default function DossierDetailTresorerie() {
 
   const fetchDossier = async () => {
     try {
-      const result = await dataService.getDossiers();
+      const result = await dataService.getDossiersForCurrentTreasury();
       const found = result.find((d) => d.new_folderid === id);
       if (found) {
         setDossier(found);
@@ -202,7 +202,24 @@ export default function DossierDetailTresorerie() {
         new_cheque_recu_bo: isCheque ? false : undefined
       };
 
-      await dataService.updateDossier(dossier.new_folderid, payload);
+      if (isCheque) {
+        const boRecipientId = await dataService.getBoRecipientForTreasuryReturn(dossier.new_folderid);
+        const transmission = await dataService.transmitDossier({
+          folderId: dossier.new_folderid,
+          folderNumber: dossier.new_folder_number,
+          dossierChanges: payload,
+          fromRole: "Trésorerie",
+          toRole: "BO",
+          collectorId: boRecipientId,
+        });
+        if (!transmission.notificationCreated) {
+          toast.warning("Chèque transmis au BO", {
+            description: "Le chèque est prêt, mais la notification destinée au BO n’a pas pu être créée.",
+          });
+        }
+      } else {
+        await dataService.updateDossier(dossier.new_folderid, payload);
+      }
       setSuccessMessage(isCheque ? "Chèque préparé et transmis au Bureau d’Ordre." : "Virement enregistré. Dossier payé et clôturé.");
       setSuccessModalOpen(true);
       fetchDossier();
