@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { dataService } from "@/lib/dataService";
 import type { AgenceLookup } from "@/lib/dataService";
-import { clearAppSession, resolvePowerAppsSession } from "@/lib/powerAppsSession";
+import { clearAppSession, getDossierPathForRole, getPowerAppsLaunchDossierId, resolvePowerAppsSession } from "@/lib/powerAppsSession";
 import gsap from "gsap";
 import logoSbm from "@/assets/images/logo_sbm.png";
 import loginIllustration from "@/assets/images/login_illustration.png";
@@ -118,7 +118,9 @@ export default function Login() {
     setAuthError("");
     try {
       const session = await resolvePowerAppsSession();
-      navigate(session.dashboardPath, { replace: true });
+      const dossierId = await getPowerAppsLaunchDossierId();
+      const dossierPath = dossierId ? getDossierPathForRole(session.appRole, dossierId) : null;
+      navigate(dossierPath || session.dashboardPath, { replace: true });
     } catch (error) {
       clearAppSession();
       const message = error instanceof Error ? error.message : "La connexion Power Apps n’a pas pu être vérifiée.";

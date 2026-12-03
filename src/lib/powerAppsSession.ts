@@ -1,4 +1,5 @@
 import { dataService, type CurrentUserProfile, type TransmissionRole } from "@/lib/dataService";
+import { getContext } from "@microsoft/power-apps/app";
 
 export interface AppSession {
   profile: CurrentUserProfile;
@@ -31,6 +32,21 @@ export function getDossierPathForRole(role: string | null, dossierId: string): s
   return role ? routes[role] ?? null : null;
 }
 
+/** Reads the dossier deep-link parameter passed by the Power Apps player. */
+export async function getPowerAppsLaunchDossierId(): Promise<string | null> {
+  const queryId = new URLSearchParams(window.location.search).get("dossierId");
+  if (queryId && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(queryId)) return queryId;
+
+  try {
+    const context = await getContext();
+    const contextId = context.app.queryParams?.dossierId;
+    if (contextId && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(contextId)) return contextId;
+  } catch {
+    // The URL query string is the fallback for hosts that don't expose queryParams.
+  }
+  return null;
+}
+
 export async function resolvePowerAppsSession(): Promise<AppSession> {
   const profile = await dataService.getCurrentUserProfile();
   const role = ROLE_ROUTES[profile.role];
@@ -45,6 +61,7 @@ export async function resolvePowerAppsSession(): Promise<AppSession> {
   if (profile.branchId) localStorage.setItem("userBranch", profile.branchId);
   else localStorage.removeItem("userBranch");
   if (profile.branchName) localStorage.setItem("userAgence", profile.branchName);
+  else localStorage.removeItem("userAgence");
   sessionStorage.setItem("appAuthMode", "powerapps");
   sessionStorage.removeItem("appSignedOut");
   sessionStorage.removeItem("appAuthError");
