@@ -48,7 +48,7 @@ export default function DossiersListTresorerie() {
 
   const fetchDossiers = async () => {
     try {
-      const result = await dataService.getDossiers();
+      const result = await dataService.getDossiersForCurrentTreasury();
       const visible = result.filter(d => d.new_status >= 100 || d.new_is_blocked);
       setDossiers(visible);
     } catch (err) {

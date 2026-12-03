@@ -28,8 +28,6 @@ export default function DossiersListAgence() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [dossiers, setDossiers] = useState<Dossier[]>([]);
   const [loading, setLoading] = useState(true);
-  const currentAgence = localStorage.getItem("userAgence") || "Rabat Agdal";
-
   // Filters
   const [search, setSearch] = useState("");
   const [showFilters, setShowFilters] = useState(false);
@@ -47,12 +45,7 @@ export default function DossiersListAgence() {
 
   const fetchDossiers = async () => {
     try {
-      const result = await dataService.getDossiers();
-      const visible = result.filter(
-        (d) => (d.new_status === 130 || d.new_status === 140 || d.new_status === 150) &&
-          d.new_destination_branch_id === currentAgence
-      );
-      setDossiers(visible);
+      setDossiers(await dataService.getDossiersForCurrentAgencyUser());
     } catch (err) {
       console.error(err);
     } finally {
@@ -62,7 +55,7 @@ export default function DossiersListAgence() {
 
   useEffect(() => {
     fetchDossiers();
-  }, [currentAgence]);
+  }, []);
 
   const handleAccuse = (dossier: Dossier) => {
     setSelectedDossier(dossier);

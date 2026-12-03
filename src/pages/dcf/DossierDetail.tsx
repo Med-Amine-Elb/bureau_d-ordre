@@ -41,7 +41,7 @@ export default function DossierDetailDCF() {
 
   const fetchDossier = async () => {
     try {
-      const result = await dataService.getDossiers();
+      const result = await dataService.getDossiersForCurrentDcf();
       const found = result.find((d) => d.new_folderid === id);
       if (found) {
         setDossier(found);

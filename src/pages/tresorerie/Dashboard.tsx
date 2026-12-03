@@ -45,7 +45,7 @@ export default function DashboardTresorerie() {
   const fetchDossiers = async () => {
     try {
       const [result, agenceResults] = await Promise.all([
-        dataService.getDossiers(),
+        dataService.getDossiersForCurrentTreasury(),
         dataService.getAgencesLookup().catch((error) => {
           console.error("Impossible de charger les agences de référence :", error);
           return [];

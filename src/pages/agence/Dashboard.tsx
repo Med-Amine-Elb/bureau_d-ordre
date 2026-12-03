@@ -26,7 +26,6 @@ export default function DashboardAgence() {
   const [dossiers, setDossiers] = useState<Dossier[]>([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
-  const currentAgence = localStorage.getItem("userAgence") || "Rabat Agdal";
 
   const [successModalOpen, setSuccessModalOpen] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
@@ -37,12 +36,7 @@ export default function DashboardAgence() {
 
   const fetchDossiers = async () => {
     try {
-      const result = await dataService.getDossiers();
-      const visible = result.filter(
-        (d) => (d.new_status === 130 || d.new_status === 140 || d.new_status === 150) &&
-          d.new_destination_branch_id === currentAgence
-      );
-      setDossiers(visible);
+      setDossiers(await dataService.getDossiersForCurrentAgencyUser());
     } catch (err: any) {
       console.error(err);
     } finally {
@@ -52,7 +46,7 @@ export default function DashboardAgence() {
 
   useEffect(() => {
     fetchDossiers();
-  }, [currentAgence]);
+  }, []);
 
   const enTransit = dossiers.filter((d) => d.new_status === 130).length;
   const disponible = dossiers.filter((d) => d.new_status === 140).length;

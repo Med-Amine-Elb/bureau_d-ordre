@@ -59,7 +59,9 @@ export const generateNotifications = (
   dossiersList.forEach((d) => {
     // Agence branch checking isolation
     if (role === "Agence") {
-      if (!userAgence || d.new_destination_branch_id !== userAgence) {
+      const matchesBranchId = !!d.new_destination_branch_guid &&
+        d.new_destination_branch_guid.toLowerCase() === userAgence.toLowerCase();
+      if (!userAgence || (!matchesBranchId && d.new_destination_branch_id !== userAgence)) {
         return;
       }
     }

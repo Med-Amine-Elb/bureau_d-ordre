@@ -46,7 +46,7 @@ export default function DashboardDCF() {
 
   const fetchDossiers = async () => {
     try {
-      const result = await dataService.getDossiers();
+      const result = await dataService.getDossiersForCurrentDcf();
       // Fetch all dossiers to be able to compute history (last 6 months)
       setDossiers(result);
     } catch (err: any) {

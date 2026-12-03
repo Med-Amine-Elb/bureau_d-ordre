@@ -41,7 +41,7 @@ export default function DossiersListDCF() {
 
   const fetchDossiers = async () => {
     try {
-      const result = await dataService.getDossiers();
+      const result = await dataService.getDossiersForCurrentDcf();
       const visible = result.filter(d => [70, 80, 90, 100].includes(d.new_status));
       setDossiers(visible);
     } catch (err) {

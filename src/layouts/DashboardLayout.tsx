@@ -33,6 +33,7 @@ export default function DashboardLayout() {
   const [authState, setAuthState] = useState<"loading" | "ready" | "denied">("loading");
   const [authMessage, setAuthMessage] = useState("");
   const [userAgence, setUserAgence] = useState(localStorage.getItem('userAgence') || '');
+  const [userBranch, setUserBranch] = useState(localStorage.getItem('userBranch') || '');
 
   const [dossiers, setDossiers] = useState<Dossier[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
@@ -75,6 +76,7 @@ export default function DashboardLayout() {
         setRole(session.appRole);
         setUserName(session.profile.userName);
         setUserAgence(session.profile.branchName || "");
+        setUserBranch(session.profile.branchId || "");
         setAuthState("ready");
         const rolePrefix = session.dashboardPath.replace(/\/dashboard$/, "");
         const deepLinkId = location.pathname.match(/^\/ouvrir-dossier\/([^/]+)$/)?.[1];
@@ -130,8 +132,16 @@ export default function DashboardLayout() {
 
     const fetchDossiers = async () => {
       try {
-        const data = role === "Prescripteur" && !isSimulation
-          ? await dataService.getDossiersForCurrentPrescripteur()
+        const data = !isSimulation
+          ? role === "Prescripteur"
+            ? await dataService.getDossiersForCurrentPrescripteur()
+            : role === "DCF"
+              ? await dataService.getDossiersForCurrentDcf()
+              : role === "Trésorerie"
+                ? await dataService.getDossiersForCurrentTreasury()
+                : role === "Agence"
+                  ? await dataService.getDossiersForCurrentAgencyUser()
+                  : await dataService.getDossiers()
           : await dataService.getDossiers();
         if (!cancelled) setDossiers(data);
       } catch (err) {
@@ -149,9 +159,9 @@ export default function DashboardLayout() {
   }, [authState, role]);
 
   useEffect(() => {
-    const generated = generateNotifications(dossiers, role, userAgence);
+    const generated = generateNotifications(dossiers, role, userBranch || userAgence);
     setNotifications(generated);
-  }, [dossiers, role, userAgence]);
+  }, [dossiers, role, userAgence, userBranch]);
 
   useEffect(() => {
     if (notifications.length > 0) {
@@ -250,7 +260,9 @@ export default function DashboardLayout() {
   const countTresorerieAPayer = dossiers.filter(d => d.new_status === 110).length;
   const countAgenceCheques = dossiers.filter(d =>
     (d.new_status === 130 || d.new_status === 140) &&
-    d.new_destination_branch_id === userAgence
+      (userBranch
+        ? d.new_destination_branch_guid?.toLowerCase() === userBranch.toLowerCase()
+        : !!userAgence && d.new_destination_branch_id === userAgence)
   ).length;
   const countBoRemises = dossiers.filter(d => d.new_status === 120 && d.new_payment_method === 1).length;
   const countBoCorrections = dossiers.filter(d => d.new_status === 90).length;
