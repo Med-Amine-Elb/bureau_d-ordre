@@ -30,7 +30,7 @@ import { dataService } from "@/lib/dataService";
 import type { Dossier } from "@/lib/dataService";
 import { differenceInDays, parseISO } from "date-fns";
 import { PremiumGauge } from "@/components/PremiumGauge";
-import { isInvoiceReceiptOverdue } from "@/lib/invoiceReceiptDeadline";
+import { isInvoiceReceiptDeadlineType, isInvoiceReceiptOverdue } from "@/lib/invoiceReceiptDeadline";
 
 
 
@@ -140,13 +140,18 @@ export default function AdminDashboard() {
   const totalDossiers = dossiers.length;
   const dossiersBloques = dossiers.filter((d) => d.new_is_blocked).length;
   const dossiersPayes = dossiers.filter((d) => d.new_status === 150).length;
-  const dossiersHorsDelai = dossiers.filter((d) => d.new_status === 20).length;
+  const dossiersHorsDelai = dossiers.filter((d) =>
+    d.new_status === 20 && isInvoiceReceiptDeadlineType(d.new_document_type),
+  ).length;
 
-  const compliantCount = dossiers.filter((d) => {
-    return !isInvoiceReceiptOverdue(d.new_invoice_date, d.new_reception_date, invoiceReceiptLimitDays);
-  }).length;
+  const receiptDeadlineDossiers = dossiers.filter((d) => isInvoiceReceiptDeadlineType(d.new_document_type));
+  const compliantCount = receiptDeadlineDossiers.filter((d) =>
+    !isInvoiceReceiptOverdue(d.new_invoice_date, d.new_reception_date, invoiceReceiptLimitDays),
+  ).length;
 
-  const complianceRate = totalDossiers > 0 ? Math.round((compliantCount / totalDossiers) * 100) : 100;
+  const complianceRate = receiptDeadlineDossiers.length > 0
+    ? Math.round((compliantCount / receiptDeadlineDossiers.length) * 100)
+    : 100;
   const averageDelayDays = totalDossiers > 0 ? 5.2 : 0;
 
   // Status breakdown grouped
@@ -282,9 +287,6 @@ export default function AdminDashboard() {
             <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
               Supervision générale <span className="animate-pulse text-[#1F3B73]">⚡</span>
             </h1>
-            <p className="text-[13px] font-medium text-slate-500 dark:text-slate-400 mt-1">
-              Bonjour {userName}. Vue d'ensemble de la plateforme et de l'intégration Dataverse.
-            </p>
           </div>
           <div className="flex gap-2">
             <button
@@ -487,9 +489,6 @@ export default function AdminDashboard() {
                     )}
                     <h4 className="text-[11px] font-bold text-slate-800 dark:text-slate-200">{insight.title}</h4>
                   </div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                    {insight.description}
-                  </p>
                 </div>
               ))}
             </div>
@@ -534,13 +533,13 @@ export default function AdminDashboard() {
             className="animate-in fade-in slide-in-from-bottom-3 duration-500 bg-white dark:bg-[#0F172B] rounded-3xl p-6 border border-slate-100/60 dark:border-slate-800 shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative"
           >
             <div className="flex justify-between items-center mb-2">
-              <h3 className="text-[15px] font-bold text-slate-900 dark:text-white">Conformité au délai de réception ({invoiceReceiptLimitDays} jours)</h3>
+              <h3 className="text-[15px] font-bold text-slate-900 dark:text-white">Factures et avoirs — délai de réception ({invoiceReceiptLimitDays} jours)</h3>
               <button className="text-slate-400 hover:text-slate-600 transition-colors">
                 <MoreHorizontal className="w-4 h-4" />
               </button>
             </div>
 
-            <PremiumGauge rate={complianceRate} count={compliantCount} total={totalDossiers} />
+            <PremiumGauge rate={complianceRate} count={compliantCount} total={receiptDeadlineDossiers.length} />
 
             <div className="flex justify-center mt-3">
               <button className="px-3.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-[11px] font-bold text-slate-700 dark:text-slate-300 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
@@ -557,7 +556,7 @@ export default function AdminDashboard() {
             <div className="flex items-center justify-between mb-4 flex-none">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white">Flux Power Automate</h3>
-                <p className="text-[11px] text-slate-400 mt-0.5">Exemples de présentation — historique réel non connecté</p>
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400">Démo</span>
               </div>
               <button onClick={() => setFlowRuns(INITIAL_FLOW_RUNS)} className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer text-[#1F3B73] dark:text-blue-400">
                 <RefreshCw className="w-4 h-4" />

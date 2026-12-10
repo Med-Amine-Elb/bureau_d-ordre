@@ -37,7 +37,7 @@ import { getDossierStatusLabel } from "@/lib/statusLabels";
 import type { Dossier, SystemUser, DepartmentLookup } from "@/lib/dataService";
 import { PremiumGauge } from "@/components/PremiumGauge";
 import TransmissionModal from "@/components/TransmissionModal";
-import { isInvoiceReceiptOverdue } from "@/lib/invoiceReceiptDeadline";
+import { isInvoiceReceiptDeadlineType, isInvoiceReceiptOverdue } from "@/lib/invoiceReceiptDeadline";
 
 
 
@@ -104,10 +104,13 @@ export default function DashboardBO() {
   const dossiersAgence = dossiers.filter((d) => d.new_status >= 120 && d.new_status <= 140).length;
 
   // Conformité du délai entre la date de facture et la réception au BO.
-  const compliantCount = dossiers.filter((d) => {
-    return !isInvoiceReceiptOverdue(d.new_invoice_date, d.new_reception_date, invoiceReceiptLimitDays);
-  }).length;
-  const complianceRate = totalDossiersCount > 0 ? Math.round((compliantCount / totalDossiersCount) * 100) : 100;
+  const receiptDeadlineDossiers = dossiers.filter((d) => isInvoiceReceiptDeadlineType(d.new_document_type));
+  const compliantCount = receiptDeadlineDossiers.filter((d) =>
+    !isInvoiceReceiptOverdue(d.new_invoice_date, d.new_reception_date, invoiceReceiptLimitDays),
+  ).length;
+  const complianceRate = receiptDeadlineDossiers.length > 0
+    ? Math.round((compliantCount / receiptDeadlineDossiers.length) * 100)
+    : 100;
 
   const completedCount = dossiers.filter((d) => d.new_status === 150).length;
   const completedRate = totalDossiersCount > 0 ? Math.round((completedCount / totalDossiersCount) * 100) : 0;
@@ -427,9 +430,6 @@ export default function DashboardBO() {
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
             Dashboard
           </h1>
-          <p className="text-[13px] font-medium text-slate-500 dark:text-slate-400 mt-1">
-            Bienvenue, {userName}. Voici le récapitulatif de vos activités aujourd'hui.
-          </p>
         </div>
         <div className="flex flex-wrap gap-2 sm:justify-end">
           <button
@@ -478,7 +478,7 @@ export default function DashboardBO() {
           subtext={<span className="text-xs text-slate-400">logistique &amp; remise</span>}
         />
         <KpiCard
-          title="Conformité SLA"
+          title="Conformité factures / avoirs"
           icon={Sparkles}
           value={`${complianceRate}%`}
           loading={loading}
@@ -751,7 +751,6 @@ export default function DashboardBO() {
             <div className="p-5 pb-0 flex items-center justify-between flex-none">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white">Dossiers en cours de traitement</h3>
-                <p className="text-[11px] text-slate-400 mt-0.5">Suivi des étapes actives et relances des acteurs.</p>
               </div>
               <div className="flex items-center gap-2">
                 <button onClick={() => navigate("/bo/dossiers")} className="text-xs font-semibold text-[#1F3B73] hover:underline cursor-pointer">
