@@ -133,13 +133,12 @@ export default function DossierAuditTimeline({ folderId }: { folderId: string })
         <div className="rounded-xl bg-blue-50 p-2.5 text-[#1F3B73] dark:bg-blue-950/50 dark:text-blue-300"><History className="h-4 w-4" /></div>
         <div>
           <h3 className="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-100">Parcours du dossier</h3>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Actions et transmissions enregistrées dans Dataverse.</p>
         </div>
       </div>
 
       {loading ? <p role="status" className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">Chargement du circuit…</p> : null}
-      {error && entries.length === 0 ? <div role="alert" className="flex items-center gap-2 rounded-xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950/30 dark:text-red-300"><AlertCircle className="h-4 w-4 shrink-0" />Impossible de charger le journal Dataverse. Vérifiez les droits de lecture des tables d’audit et de transmission.</div> : null}
-      {!loading && !error && entries.length === 0 ? <div className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center dark:border-slate-700"><p className="text-sm font-medium text-slate-700 dark:text-slate-200">Aucun événement enregistré</p><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Les actions antérieures à l’activation du journal ne peuvent pas être reconstituées.</p></div> : null}
+      {error && entries.length === 0 ? <div role="alert" className="flex items-center gap-2 rounded-xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950/30 dark:text-red-300"><AlertCircle className="h-4 w-4 shrink-0" />Impossible de charger le journal Dataverse.</div> : null}
+      {!loading && !error && entries.length === 0 ? <div className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center dark:border-slate-700"><p className="text-sm font-medium text-slate-700 dark:text-slate-200">Aucun événement enregistré</p></div> : null}
 
       {!loading && error && entries.length > 0 ? <div role="status" className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">Une partie du circuit n’a pas pu être chargée. Les événements disponibles restent affichés.</div> : null}
 
@@ -206,7 +205,6 @@ export default function DossierAuditTimeline({ folderId }: { folderId: string })
         </div>
       ) : null}
 
-      <p className="mt-6 border-t border-slate-100 pt-4 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">Le journal commence à son activation et présente les événements d’audit ainsi que les transmissions disponibles.</p>
     </section>
   );
 }

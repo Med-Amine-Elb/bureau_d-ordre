@@ -262,7 +262,7 @@ export default function DossierDetail() {
                   <div><p className="text-sm text-slate-500 dark:text-slate-400 mb-1">Société GBM</p><p className="font-semibold text-slate-900 dark:text-slate-200">{dossier.new_company_id || 'N/A'}</p></div>
                   <div><p className="text-sm text-slate-500 dark:text-slate-400 mb-1">Direction</p><p className="font-semibold text-slate-900 dark:text-slate-200">{dossier.new_department_id || 'N/A'}</p></div>
                   <div><p className="text-sm text-slate-500 dark:text-slate-400 mb-1">Prescripteur</p><p className="font-semibold text-slate-900 dark:text-slate-200">{dossier.new_prescriber_id || 'N/A'}</p></div>
-                  <div><p className="text-sm text-slate-500 dark:text-slate-400 mb-1">Date de la facture</p><p className="font-semibold text-slate-900 dark:text-slate-200">{dossier.new_invoice_date ? new Date(dossier.new_invoice_date).toLocaleDateString('fr-FR') : 'N/A'}</p></div>
+                  <div><p className="text-sm text-slate-500 dark:text-slate-400 mb-1">{dossier.new_document_type === 200 ? "Date de l’avoir" : "Date de la facture"}</p><p className="font-semibold text-slate-900 dark:text-slate-200">{dossier.new_invoice_date ? new Date(dossier.new_invoice_date).toLocaleDateString('fr-FR') : 'N/A'}</p></div>
                   <div className="col-span-1 md:col-span-2"><p className="text-sm text-slate-500 dark:text-slate-400 mb-1">Description</p><p className="font-semibold text-slate-900 dark:text-slate-200">{dossier.new_description || 'N/A'}</p></div>
                 </>
               )}
@@ -338,12 +338,12 @@ export default function DossierDetail() {
 
         {activeTab === "timeline" && (
           <div className="p-8">
-            {dossier.new_status === 20 && (
+            {dossier.new_status === 20 && (dossier.new_document_type === 100 || dossier.new_document_type === 200) && (
               <div className="mb-8 p-4 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/30 rounded-xl flex items-start gap-3">
                 <AlertOctagon className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
                 <div>
                   <h4 className="text-sm font-bold text-red-800 dark:text-red-400">Dossier hors délai</h4>
-                  <p className="text-xs text-red-600 dark:text-red-300 mt-1">Ce dossier a dépassé le délai de {invoiceReceiptLimitDays} jours entre la date de la facture et sa réception. Il est classé hors délai et nécessite une dérogation ou une action d’un administrateur.</p>
+                  <p className="text-xs text-red-600 dark:text-red-300 mt-1">Ce dossier a dépassé le délai de {invoiceReceiptLimitDays} jours entre {dossier.new_document_type === 200 ? "la date de l’avoir" : "la date de la facture"} et sa réception au Bureau d’ordre.</p>
                 </div>
               </div>
             )}
@@ -379,7 +379,6 @@ export default function DossierDetail() {
                     <div key={step.id} className="relative pl-8 opacity-40">
                       <div className="absolute -left-[9px] top-1 w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-800 ring-4 ring-white dark:ring-[#0F172B]"></div>
                       <h4 className="font-bold text-slate-400 dark:text-slate-500 text-sm">{step.label}</h4>
-                      <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">{step.desc}</p>
                     </div>
                   );
                 }
@@ -391,7 +390,6 @@ export default function DossierDetail() {
                       <div>
                         <p className="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-0.5">Étape {index + 1}</p>
                         <h4 className={`font-bold text-sm ${actuallyCurrent ? 'text-primary dark:text-blue-400' : 'text-slate-800 dark:text-slate-200'}`}>{step.label}</h4>
-                        <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 max-w-md">{step.desc}</p>
                       </div>
                       {actuallyCurrent && (
                         <span className="bg-blue-50 dark:bg-blue-900/30 text-primary dark:text-blue-400 text-[9px] font-bold px-2 py-0.5 rounded-full">ACTUEL</span>
@@ -422,7 +420,7 @@ export default function DossierDetail() {
               <FileText className="w-8 h-8 text-slate-300 dark:text-slate-600" />
             </div>
             <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100">Aucune donnée</h3>
-            <p className="text-slate-500 dark:text-slate-400 mt-2 max-w-md">Il n'y a pas encore d'historique pour cet onglet. Le dossier est en cours de traitement.</p>
+            <p className="text-slate-500 dark:text-slate-400 mt-2 max-w-md">Aucun événement enregistré.</p>
           </div>
         )}
       </div>

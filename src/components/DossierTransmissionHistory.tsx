@@ -29,7 +29,6 @@ export default function DossierTransmissionHistory({ folderId }: { folderId: str
         <div className="rounded-lg bg-blue-500/10 p-2 text-blue-700 dark:text-blue-400"><Send className="h-4 w-4" /></div>
         <div>
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">Historique réel des transmissions</h3>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Journal des transmissions Dataverse — les anciennes étapes sans ligne journalisée ne peuvent pas être reconstituées ici.</p>
         </div>
       </div>
 

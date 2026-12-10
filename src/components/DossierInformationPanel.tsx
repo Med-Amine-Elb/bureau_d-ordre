@@ -101,7 +101,7 @@ export default function DossierInformationPanel({ dossier }: DossierInformationP
     ? []
     : [
         { label: "N° facture / pièce", value: dossier.new_invoice_number },
-        { label: "Date de facture", value: formatDate(dossier.new_invoice_date) },
+        { label: dossier.new_document_type === 200 ? "Date de l’avoir" : "Date de facture", value: formatDate(dossier.new_invoice_date) },
         { label: "N° bon de commande", value: dossier.new_po_number },
         { label: "Dossier lié", value: dossier.new_linked_folder_id },
       ];
@@ -128,7 +128,6 @@ export default function DossierInformationPanel({ dossier }: DossierInformationP
     >
       <header className="mb-5">
         <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-100">Détails du dossier</h2>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Informations organisées par thème pour consulter rapidement le dossier.</p>
       </header>
 
       <div className="space-y-5">

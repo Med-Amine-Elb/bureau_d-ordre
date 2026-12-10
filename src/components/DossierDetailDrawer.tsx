@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { dataService } from "@/lib/dataService";
 import { getDossierStatusLabel } from "@/lib/statusLabels";
 import type { Dossier } from "@/lib/dataService";
@@ -21,13 +22,17 @@ interface DossierDetailDrawerProps {
   onClose: () => void;
   dossierId: string | null;
   onRefresh?: () => void;
+  readOnly?: boolean;
+  portal?: boolean;
 }
 
 export default function DossierDetailDrawer({
   isOpen,
   onClose,
   dossierId,
-  onRefresh
+  onRefresh,
+  readOnly = false,
+  portal = false,
 }: DossierDetailDrawerProps) {
   const [dossier, setDossier] = useState<Dossier | null>(null);
   const [loading, setLoading] = useState(false);
@@ -189,7 +194,7 @@ export default function DossierDetailDrawer({
     }
   };
 
-  return (
+  const drawerContent = (
     <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex justify-end">
       {/* Backdrop area for clicking out */}
       <div
@@ -228,7 +233,7 @@ export default function DossierDetailDrawer({
         </div>
 
         {/* Action ribbon inside drawer */}
-        {dossier && (dossier.new_status === 50 || dossier.new_status === 10 || dossier.new_status === 60) && (
+        {!readOnly && dossier && (dossier.new_status === 50 || dossier.new_status === 10 || dossier.new_status === 60) && (
           <div className="bg-slate-50 dark:bg-slate-900/30 px-6 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center gap-3">
             {dossier.new_status === 50 && (
               <button
@@ -364,7 +369,8 @@ export default function DossierDetailDrawer({
                     </div>
                   )}
 
-                  <div className="relative border-l-2 border-slate-100 dark:border-slate-800 ml-3 py-1 space-y-6 text-xs">
+                  <div className="relative space-y-1 text-xs">
+                    <div aria-hidden="true" className="absolute bottom-4 left-2 top-4 w-px bg-slate-200 dark:bg-slate-700" />
                     {[
                       { id: 10, label: getDossierStatusLabel(10), desc: "Dossier enregistré au Bureau d'Ordre, en attente de transmission manuelle." },
                       { id: 30, label: getDossierStatusLabel(30), desc: `Envoi du dossier à la direction.` },
@@ -388,21 +394,19 @@ export default function DossierDetailDrawer({
                       if (step.id === 90 && dossier.new_status !== 90) return null;
 
                       return (
-                        <div key={step.id} className={`relative pl-6 ${isCurrent ? 'opacity-100' : isCompleted ? 'opacity-80' : 'opacity-40'}`}>
-                          <div className={`absolute -left-[17px] top-0.5 w-3.5 h-3.5 rounded-full ${isCurrent ? 'bg-primary ring-4 ring-primary/20 animate-pulse' : isCompleted ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-800'
-                            } border-2 border-white dark:border-[#0B0F19]`} />
-                          <div className="flex justify-between items-start gap-2">
-                            <div>
-                              <h5 className={`font-bold text-xs ${isCurrent ? 'text-primary dark:text-blue-400' : 'text-slate-800 dark:text-slate-200'}`}>
-                                {step.label}
-                              </h5>
-                              <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">{step.desc}</p>
-                            </div>
+                        <div key={step.id} className="relative grid grid-cols-[16px_minmax(0,1fr)] items-start gap-3 py-1.5">
+                          <span className="relative z-10 mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white dark:bg-[#0B0F19]">
+                            <span className={`h-2.5 w-2.5 rounded-full ${isCurrent ? 'bg-primary ring-4 ring-primary/20' : isCompleted ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'}`} />
+                          </span>
+                          <div className={`flex min-w-0 items-start justify-between gap-3 rounded-lg px-2.5 py-1 ${isCurrent ? 'bg-blue-50 dark:bg-blue-950/30' : ''}`}>
+                            <h5 className={`min-w-0 break-words font-semibold text-xs leading-5 ${isCurrent ? 'text-primary dark:text-blue-300' : 'text-slate-700 dark:text-slate-300'} ${!isCurrent && !isCompleted ? 'opacity-50' : ''}`}>
+                              {step.label}
+                            </h5>
                             {isCurrent && (
-                              <span className="bg-primary/10 text-primary text-[8px] font-bold px-1.5 py-0.5 rounded-full shrink-0">ACTUEL</span>
+                              <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-bold text-primary dark:text-blue-300">ACTUEL</span>
                             )}
                             {isCompleted && !isCurrent && (
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
+                              <CheckCircle2 aria-label="Étape terminée" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
                             )}
                           </div>
                         </div>
@@ -456,4 +460,10 @@ export default function DossierDetailDrawer({
       />
     </div>
   );
+
+  if (portal && typeof document !== "undefined") {
+    return createPortal(drawerContent, document.body);
+  }
+
+  return drawerContent;
 }
