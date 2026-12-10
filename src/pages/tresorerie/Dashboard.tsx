@@ -201,9 +201,6 @@ export default function DashboardTresorerie() {
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
           Dashboard trésorerie <span className="animate-pulse text-[#1F3B73]">⚡</span>
         </h1>
-        <p className="text-[13px] font-medium text-slate-500 dark:text-slate-400 mt-1">
-          Bonjour {userName}. Gérez vos règlements et flux financiers.
-        </p>
       </div>
 
       {/* ═══════════ ROW 1: 4 STAT CARDS ═══════════ */}

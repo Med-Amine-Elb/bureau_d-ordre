@@ -188,9 +188,6 @@ export default function RemiseCheque() {
           <Package className="w-8 h-8 text-primary dark:text-primary " />{" "}
           Remise des chèques
         </h1>
-        <p className="text-slate-500 mt-1 ml-11 dark:text-slate-400">
-          Gestion de la remise physique des chèques aux fournisseurs ou agences.
-        </p>
       </div>
 
       {/* Main Content */}

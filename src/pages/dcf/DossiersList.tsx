@@ -121,9 +121,6 @@ export default function DossiersListDCF() {
           <h1 className="text-3xl font-bold text-slate-900 tracking-tight dark:text-slate-100">
             Dossiers à traiter (DCF)
           </h1>
-          <p className="text-slate-500 mt-1 dark:text-slate-400">
-            Gérez vos dossiers, la saisie comptable et la transmission.
-          </p>
         </div>
       </div>
 

@@ -135,9 +135,6 @@ export default function DossiersListTresorerie() {
           <h1 className="text-3xl font-bold text-slate-900 tracking-tight dark:text-slate-100">
             Dossiers à traiter (trésorerie)
           </h1>
-          <p className="text-slate-500 mt-1 dark:text-slate-400">
-            Gérez vos dossiers, paiements par virement et préparation de chèques.
-          </p>
         </div>
       </div>
 

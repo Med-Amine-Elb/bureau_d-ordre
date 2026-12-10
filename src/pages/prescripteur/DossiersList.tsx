@@ -135,9 +135,6 @@ export default function DossiersListPrescripteur() {
             </div>
             Dossiers Assignés
           </h1>
-          <p className="text-slate-500 dark:text-slate-400 mt-2 ml-14">
-            Consultez, accusez réception et validez les dossiers qui vous sont affectés.
-          </p>
         </div>
       </div>
 

@@ -234,9 +234,6 @@ export default function AdminDossiers() {
           <h1 className="text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
             Supervision des dossiers
           </h1>
-          <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
-            Console de contrôle globale. Bypassez les règles métiers Dataverse, forcez des étapes ou modifiez l'affectation des tâches.
-          </p>
         </div>
         <button
           onClick={handleExportExcel}
@@ -689,7 +686,6 @@ export default function AdminDossiers() {
             </div>
 
             <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-white px-5 py-3.5 dark:border-slate-800 dark:bg-[#0F172B] sm:px-7">
-              <p className="text-xs text-slate-500 dark:text-slate-400">Le circuit présente les événements et transmissions enregistrés dans Dataverse.</p>
               <button
                 type="button"
                 onClick={handleCloseAudit}

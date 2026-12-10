@@ -50,9 +50,6 @@ export default function CorrectionsPrescripteur() {
           <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100 tracking-tight flex items-center gap-3">
             <RotateCcw className="w-8 h-8 text-orange-600" /> Vos retours pour correction
           </h1>
-          <p className="text-slate-500 dark:text-slate-400 mt-1 ml-11">
-            Suivez les dossiers que vous avez renvoyés au Bureau d'Ordre pour correction.
-          </p>
         </div>
       </div>
 

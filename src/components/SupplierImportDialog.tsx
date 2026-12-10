@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import * as ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 import { AlertCircle, CheckCircle, Download, FileSpreadsheet, Upload } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { dataService, type AgenceLookup, type FournisseurLookup } from "@/lib/dataService";
 import { findSupplierImportHeader, supplierImportHeaders, validateSupplierImportRows, type SupplierImportColumn, type SupplierImportRow } from "@/lib/supplierImport";
 
@@ -158,14 +158,11 @@ export default function SupplierImportDialog({
     <DialogContent showCloseButton={!isImporting} className="max-h-[90dvh] overflow-y-auto rounded-2xl sm:max-w-4xl">
       <DialogHeader className="pr-6">
         <DialogTitle>Importer des fournisseurs depuis Excel</DialogTitle>
-        <DialogDescription>Prévisualisez et validez les lignes avant leur création dans Dataverse.</DialogDescription>
       </DialogHeader>
 
       <div className="space-y-5">
         <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-950 dark:border-blue-900 dark:bg-blue-950/30 dark:text-blue-100">
           <p className="font-bold">Obligatoire : Raison sociale.</p>
-          <p className="mt-1">Identifiant fiscal, e-mail, téléphone, adresse, ville et agence sont facultatifs. Le statut Actif est facultatif et vaut Oui par défaut.</p>
-          <p className="mt-1 text-xs">L’agence doit être active et son nom doit correspondre à celui de l’application. Les doublons de raison sociale ou d’identifiant fiscal sont signalés, pas créés.</p>
         </div>
 
         <div className="flex flex-wrap gap-3">

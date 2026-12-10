@@ -160,9 +160,6 @@ export default function DossiersListAgence() {
           <h1 className="text-3xl font-bold text-slate-900 tracking-tight dark:text-slate-100">
             Suivi des chèques (agence régionale)
           </h1>
-          <p className="text-slate-500 mt-1 dark:text-slate-400">
-            Validez la réception des chèques et confirmez leur remise aux fournisseurs.
-          </p>
         </div>
 
         <div className="flex items-center gap-2 bg-white dark:bg-[#0F172B] border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2.5 shadow-sm text-sm">

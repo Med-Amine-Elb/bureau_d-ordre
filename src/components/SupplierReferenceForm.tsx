@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CheckCircle } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ReferenceActivity, ReferenceAuditPanel, ReferenceRelationshipField, ReferenceSection, referenceFieldClass, referencePrimaryClass } from "@/components/ReferenceFormFields";
 import { dataService } from "@/lib/dataService";
 import type { FournisseurLookup, SupplierInput } from "@/lib/dataService";
@@ -37,18 +37,18 @@ export default function SupplierReferenceForm({ initial, pending, onClose, onSav
 
   return <Dialog open onOpenChange={open => { if (!open && !pending) onClose(); }}>
     <DialogContent onCloseAutoFocus={event => { event.preventDefault(); onRestoreFocus(); }} showCloseButton={!pending} className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-2xl sm:max-w-3xl">
-      <DialogHeader className="pr-5"><DialogTitle>{initial ? "Modifier le fournisseur" : "Nouveau fournisseur"}</DialogTitle><DialogDescription>Identification, coordonnées et rattachement. Les champs marqués * sont obligatoires.</DialogDescription></DialogHeader>
+      <DialogHeader className="pr-5"><DialogTitle>{initial ? "Modifier le fournisseur" : "Nouveau fournisseur"}</DialogTitle></DialogHeader>
       <form onSubmit={submit} aria-busy={pending} className="flex min-h-0 flex-col">
         <fieldset disabled={pending} className="min-h-0 min-w-0 space-y-5 overflow-y-auto px-1 pb-2">
-          <ReferenceSection title="Identification" description="L'identifiant fiscal est enregistré dans le champ fiscal, et non comme un code fournisseur généré.">
+          <ReferenceSection title="Identification">
             <div className="space-y-2"><label htmlFor="supplier-name" className="text-sm font-semibold">Raison sociale *</label><input id="supplier-name" autoComplete="organization" required maxLength={referenceLimits.name} value={form.new_name} onChange={event => set("new_name", event.target.value)} className={referenceFieldClass} /></div>
             <div className="space-y-2"><label htmlFor="supplier-tax-id" className="text-sm font-semibold">Identifiant fiscal <span className="font-normal text-slate-500">(facultatif)</span></label><input id="supplier-tax-id" maxLength={referenceLimits.code} value={form.new_code} onChange={event => set("new_code", event.target.value)} className={referenceFieldClass} /></div>
           </ReferenceSection>
-          <ReferenceSection title="Coordonnées" description="Informations de contact facultatives utilisées pour identifier et joindre le fournisseur.">
+          <ReferenceSection title="Coordonnées">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2"><label htmlFor="supplier-email" className="text-sm font-semibold">Adresse e-mail</label><input id="supplier-email" type="email" autoComplete="email" maxLength={referenceLimits.email} value={form.new_email} onChange={event => set("new_email", event.target.value)} className={referenceFieldClass} /></div>
               <div className="space-y-2"><label htmlFor="supplier-phone" className="text-sm font-semibold">Téléphone</label><input id="supplier-phone" type="tel" autoComplete="tel" maxLength={referenceLimits.phone} value={form.new_phone} onChange={event => set("new_phone", event.target.value)} className={referenceFieldClass} /></div>
-              <div className="space-y-2 sm:col-span-2"><label htmlFor="supplier-address" className="text-sm font-semibold">Adresse</label><textarea id="supplier-address" autoComplete="street-address" rows={2} maxLength={referenceLimits.address} value={form.new_address} onChange={event => set("new_address", event.target.value)} aria-describedby="supplier-address-help" className={referenceFieldClass} /><p id="supplier-address-help" className="text-xs text-slate-500">{form.new_address.length}/{referenceLimits.address} caractères — limite de la colonne actuelle.</p></div>
+              <div className="space-y-2 sm:col-span-2"><label htmlFor="supplier-address" className="text-sm font-semibold">Adresse</label><textarea id="supplier-address" autoComplete="street-address" rows={2} maxLength={referenceLimits.address} value={form.new_address} onChange={event => set("new_address", event.target.value)} className={referenceFieldClass} /><span className="text-xs text-slate-500">{form.new_address.length}/{referenceLimits.address}</span></div>
               <div className="space-y-2"><label htmlFor="supplier-city" className="text-sm font-semibold">Ville</label><input id="supplier-city" autoComplete="address-level2" maxLength={referenceLimits.city} value={form.new_city} onChange={event => set("new_city", event.target.value)} className={referenceFieldClass} /></div>
             </div>
           </ReferenceSection>

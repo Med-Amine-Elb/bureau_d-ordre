@@ -171,9 +171,6 @@ export default function DashboardPrescripteur() {
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
           Dashboard {role === "DCF" ? role : role.toLocaleLowerCase("fr-FR")} <span className="animate-pulse text-[#1F3B73]">⚡</span>
         </h1>
-        <p className="text-[13px] font-medium text-slate-500 dark:text-slate-400 mt-1">
-          Bonjour {userName}. Validez vos saisies et pilotez vos flux.
-        </p>
       </div>
 
       {/* ═══════════ ROW 1: 4 STAT CARDS ═══════════ */}

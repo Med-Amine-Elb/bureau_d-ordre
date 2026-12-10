@@ -292,9 +292,6 @@ export default function Login() {
             <h1 className="text-[32px] font-normal leading-tight text-[#111827] tracking-tight">
               Connexion au bureau d'ordre
             </h1>
-            <p className="text-[14px] text-slate-400">
-              Plateforme de gestion des dossiers financiers.
-            </p>
           </div>
 
           {isLocalDevelopment ? (

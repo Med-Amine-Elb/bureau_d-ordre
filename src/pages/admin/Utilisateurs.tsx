@@ -215,9 +215,6 @@ export default function AdminUtilisateurs() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Profils utilisateur</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Attribuez un rôle et une affectation à un compte Dataverse existant.
-          </p>
         </div>
         <button
           type="button"
@@ -269,11 +266,6 @@ export default function AdminUtilisateurs() {
             <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
               {profiles.length === 0 ? "Aucun profil configuré" : "Aucun résultat"}
             </h2>
-            <p className="mt-1 max-w-md text-sm text-slate-500 dark:text-slate-400">
-              {profiles.length === 0
-                ? "Ajoutez un profil pour rattacher un compte Dataverse à un rôle de l’application."
-                : "Modifiez votre recherche ou le filtre de rôle."}
-            </p>
             {profiles.length === 0 && (
               <button type="button" onClick={openAdd} className="mt-5 rounded-xl bg-[#1F3B73] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#16294F]">
                 Ajouter un profil
@@ -348,7 +340,6 @@ export default function AdminUtilisateurs() {
                   <Users className="h-5 w-5 text-[#1F3B73] dark:text-blue-300" />
                   {editingProfile ? "Modifier le profil" : "Ajouter un profil"}
                 </h2>
-                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Le compte Microsoft/Dataverse doit déjà exister.</p>
               </div>
               <button type="button" onClick={closeModal} disabled={saving} aria-label="Fermer" className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><X className="h-5 w-5" /></button>
             </div>

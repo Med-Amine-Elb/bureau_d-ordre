@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Building2, CheckCircle, Edit2, Plus, RefreshCw, Search, XCircle } from "lucide-react";
 import { toast } from "sonner";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { dataService } from "@/lib/dataService";
 import type { DepartmentInput, ReferenceAudit } from "@/lib/dataService";
 import { companyRecord, referenceLimits } from "@/lib/referenceForms";
@@ -150,10 +150,10 @@ export default function CompanyDepartmentReferences({ kind }: { kind: ReferenceK
 
       <Dialog open={open} onOpenChange={value => { if (!save.isPending) setOpen(value); }}>
         <DialogContent onCloseAutoFocus={event => { event.preventDefault(); returnFocus.current?.focus(); }} showCloseButton={!save.isPending} className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-2xl sm:max-w-2xl">
-          <DialogHeader className="pr-5"><DialogTitle>{editingId ? `Modifier la ${label}` : `Ajouter une ${label}`}</DialogTitle><DialogDescription>{isCompany ? "Identification et disponibilité de la société." : "Identification, société de rattachement et disponibilité de la direction."} Les champs marqués * sont obligatoires.</DialogDescription></DialogHeader>
+          <DialogHeader className="pr-5"><DialogTitle>{editingId ? `Modifier la ${label}` : `Ajouter une ${label}`}</DialogTitle></DialogHeader>
           <form onSubmit={submit} className="flex min-h-0 flex-col" aria-busy={save.isPending}>
             <fieldset disabled={save.isPending} className="min-h-0 min-w-0 space-y-4 overflow-y-auto px-1 pb-2">
-              <ReferenceSection title="Identification" description={isCompany ? "Le nom et le code permettent d'identifier la société dans les dossiers." : "Utilisez un nom explicite et le code de référence de votre direction."}>
+              <ReferenceSection title="Identification">
                 <div className="space-y-2"><label htmlFor={`name-${kind}`} className="text-sm font-semibold">Nom *</label><input id={`name-${kind}`} required maxLength={referenceLimits.name} value={form.new_name} onChange={event => setForm(current => ({ ...current, new_name: event.target.value }))} className={fieldClass} /></div>
                 <div className="space-y-2"><label htmlFor={`code-${kind}`} className="text-sm font-semibold">Code *</label><input id={`code-${kind}`} required maxLength={referenceLimits.code} value={form.new_code} onChange={event => setForm(current => ({ ...current, new_code: event.target.value }))} className={fieldClass} /></div>
               </ReferenceSection>

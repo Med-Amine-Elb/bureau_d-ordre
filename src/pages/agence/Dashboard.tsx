@@ -119,9 +119,6 @@ export default function DashboardAgence() {
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
           Dashboard agence <span className="animate-pulse text-[#1F3B73]">⚡</span>
         </h1>
-        <p className="text-[13px] font-medium text-slate-500 dark:text-slate-400 mt-1">
-          Bonjour {userName}. Gérez les chèques pour votre agence régionale : {currentAgence}.
-        </p>
       </div>
 
       {/* ═══════════ ROW 1: 4 STAT CARDS ═══════════ */}
@@ -244,7 +241,6 @@ export default function DashboardAgence() {
                           <div className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-xl bg-slate-50/70 px-4 text-center dark:bg-slate-900/40">
                             <CheckCircle2 className="h-5 w-5 text-emerald-500" aria-hidden="true" />
                             <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Aucun chèque à remettre</p>
-                            <p className="text-xs text-slate-500 dark:text-slate-400">Les chèques reçus apparaîtront ici jusqu’à leur remise.</p>
                             <Link to="/agence/cheques" className="mt-1 text-xs font-semibold text-primary hover:underline dark:text-blue-300">Consulter tous les chèques</Link>
                           </div>
                         </td>
@@ -336,7 +332,6 @@ export default function DashboardAgence() {
                           <div className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-xl bg-slate-50/70 px-4 text-center dark:bg-slate-900/40">
                             <Truck className="h-5 w-5 text-slate-400" aria-hidden="true" />
                             <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Aucun chèque en transit</p>
-                            <p className="text-xs text-slate-500 dark:text-slate-400">Les chèques envoyés à votre agence seront affichés ici.</p>
                           </div>
                         </td>
                       </tr>
@@ -384,7 +379,6 @@ export default function DashboardAgence() {
             <div className="relative flex items-start justify-between gap-3">
               <div>
                 <h3 className="text-[15px] font-bold text-slate-900 dark:text-white">Taux de remise</h3>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Chèques remis parmi ceux reçus en agence</p>
               </div>
               <div className="rounded-xl bg-emerald-50 p-2.5 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
                 <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
@@ -437,7 +431,6 @@ export default function DashboardAgence() {
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
                 <h3 id="recent-remises-heading" className="text-sm font-bold text-slate-900 dark:text-white">Dernières remises</h3>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Chèques remis par votre agence</p>
               </div>
               <CalendarDays className="h-4 w-4 text-slate-400" aria-hidden="true" />
             </div>

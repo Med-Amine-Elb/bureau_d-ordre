@@ -151,9 +151,6 @@ export default function DashboardDCF() {
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
           Dashboard DCF <span className="animate-pulse text-[#1F3B73]">⚡</span>
         </h1>
-        <p className="text-[13px] font-medium text-slate-500 dark:text-slate-400 mt-1">
-          Bonjour {userName}. Gérez vos saisies et factures avec efficacité.
-        </p>
       </div>
 
       {/* ═══════════ ROW 1: 4 STAT CARDS ═══════════ */}
@@ -328,7 +325,6 @@ export default function DashboardDCF() {
             <div className="flex justify-between items-start mb-8">
               <div>
                 <h3 className="text-[18px] font-bold text-slate-900 dark:text-white leading-tight">Évolution des Dossiers</h3>
-                <p className="text-[13px] font-medium text-slate-500 mt-1">Traités vs Retours (6 derniers mois)</p>
               </div>
               <div className="flex items-center gap-4 text-[12px] font-bold">
                 <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">

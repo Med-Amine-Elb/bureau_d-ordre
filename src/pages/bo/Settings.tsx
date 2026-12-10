@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { User, Bell, Shield, Moon, Sun, Monitor, Save, LogOut, Check, HelpCircle, Mail, Info } from "lucide-react";
+import { User, Bell, Moon, Sun, Monitor, Save, Check, Mail, Info } from "lucide-react";
 import { useTheme } from "@/hooks/use-theme";
 import { dataService, type CurrentUserProfile } from "@/lib/dataService";
 import { toast } from "sonner";
@@ -14,8 +14,7 @@ export default function Settings() {
   const [notifs, setNotifs] = useState({
     email: true,
     delays: true,
-    rejections: true,
-    reminders: false
+    rejections: true
   });
 
   useEffect(() => {
@@ -47,14 +46,12 @@ export default function Settings() {
     { id: "profile", label: "Profil & Compte", icon: User },
     { id: "appearance", label: "Apparence", icon: Moon },
     { id: "notifications", label: "Notifications", icon: Bell },
-    { id: "security", label: "Sécurité & Système", icon: Shield },
   ];
 
   return (
     <div className="w-full max-w-6xl mx-auto pb-12 animate-in fade-in duration-500">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">Paramètres</h1>
-        <p className="text-slate-500 dark:text-slate-400 mt-1">Gérez vos préférences de compte et configurez l'application.</p>
       </div>
 
       <div className="flex flex-col lg:flex-row gap-8">
@@ -79,14 +76,6 @@ export default function Settings() {
             </nav>
           </div>
 
-          <div className="mt-6 p-4 bg-blue-50/50 dark:bg-blue-900/10 rounded-xl border border-blue-100 dark:border-blue-900/20">
-             <div className="flex items-start gap-3">
-                <HelpCircle className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />
-                <p className="text-xs text-blue-700 dark:text-blue-400 leading-relaxed">
-                  Besoin d'aide ? Consultez la documentation utilisateur ou contactez le support technique GBM.
-                </p>
-             </div>
-          </div>
         </aside>
 
         {/* Content Area */}
@@ -140,7 +129,7 @@ export default function Settings() {
                         </div>
                         <div className="flex gap-3 rounded-xl border border-blue-100 bg-blue-50/70 p-4 text-sm text-blue-900 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-200">
                           <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                          <p>Le nom et l’adresse e-mail sont gérés par votre compte professionnel Microsoft. Pour les modifier, contactez votre administrateur Microsoft 365.</p>
+                          <p>Le nom et l’adresse e-mail sont gérés par votre compte professionnel Microsoft.</p>
                         </div>
                       </>
                     ) : null}
@@ -150,13 +139,12 @@ export default function Settings() {
                {/* Appearance Section */}
                {activeSection === "appearance" && (
                  <div className="space-y-6">
-                    <p className="text-slate-500 dark:text-slate-400 text-sm mb-6">Personnalisez l'interface de l'application selon vos préférences.</p>
                     
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                        {[
-                         { id: "light", label: "Clair", icon: Sun, desc: "Affinage classique" },
-                         { id: "dark", label: "Sombre", icon: Moon, desc: "Deep Navy Premium" },
-                         { id: "system", label: "Système", icon: Monitor, desc: "Auto-adaptatif" }
+                         { id: "light", label: "Clair", icon: Sun },
+                         { id: "dark", label: "Sombre", icon: Moon },
+                         { id: "system", label: "Système", icon: Monitor }
                        ].map((mode) => (
                          <button
                            key={mode.id}
@@ -172,7 +160,6 @@ export default function Settings() {
                            </div>
                            <div>
                              <p className="font-bold text-sm">{mode.label}</p>
-                             <p className="text-xs mt-1 opacity-70">{mode.desc}</p>
                            </div>
                            {theme === mode.id && <Check className="w-5 h-5 absolute top-4 right-4" />}
                          </button>
@@ -184,18 +171,15 @@ export default function Settings() {
                {/* Notifications Section */}
                {activeSection === "notifications" && (
                  <div className="space-y-4">
-                    <p className="text-slate-500 dark:text-slate-400 text-sm mb-6">Choisissez les événements pour lesquels vous souhaitez être notifié.</p>
                     
                     {[
-                      { id: "email", label: "Alertes Email", desc: "Recevoir un récapitulatif quotidien des dossiers en cours." },
-                      { id: "delays", label: "Dossiers hors délai", desc: "Notification instantanée lorsqu’une facture est classée hors délai." },
-                      { id: "rejections", label: "Rejets & Blocages", desc: "Être alerté dès qu'un prescripteur rejette un dossier." },
-                      { id: "reminders", label: "Relances Automatiques", desc: "Activer les relances automatiques vers les prescripteurs." }
+                      { id: "email", label: "Alertes Email" },
+                      { id: "delays", label: "Dossiers hors délai" },
+                      { id: "rejections", label: "Rejets & Blocages" }
                     ].map((item) => (
                       <div key={item.id} className="flex items-center justify-between p-4 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
                          <div className="space-y-1">
                             <p className="font-semibold text-slate-800 dark:text-slate-200">{item.label}</p>
-                            <p className="text-xs text-slate-500 dark:text-slate-400">{item.desc}</p>
                          </div>
                          <button 
                            onClick={() => setNotifs({...notifs, [item.id]: !notifs[item.id as keyof typeof notifs]})}
@@ -208,27 +192,12 @@ export default function Settings() {
                  </div>
                )}
 
-               {/* Security Section */}
-               {activeSection === "security" && (
-                 <div className="space-y-6 text-center py-12">
-                    <div className="w-20 h-20 bg-slate-50 dark:bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-4">
-                       <Shield className="w-10 h-10 text-slate-300 dark:text-slate-600" />
-                    </div>
-                    <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100">Sécurité et système</h3>
-                    <p className="text-slate-500 dark:text-slate-400 max-w-md mx-auto">La gestion de la sécurité et les logs avancés sont réservés aux administrateurs système GBM.</p>
-                    <div className="pt-6 border-t border-slate-100 dark:border-slate-800 mt-8 flex justify-center gap-4">
-                       <button className="text-sm text-red-600 dark:text-red-400 font-semibold flex items-center gap-2 px-4 py-2 hover:bg-red-50 dark:hover:bg-red-900/10 rounded-lg transition-colors">
-                          <LogOut className="w-4 h-4" /> Déconnexion
-                       </button>
-                    </div>
-                 </div>
-               )}
             </div>
           </div>
           
           <div className="flex justify-between items-center text-[11px] text-slate-400 dark:text-slate-600 px-4">
              <p>Application Bureau d'Ordre GBM v2.1.0</p>
-             <p>© 2026 Groupe GBM IT</p>
+             <p>© 2026 SBM DSI</p>
           </div>
         </main>
       </div>

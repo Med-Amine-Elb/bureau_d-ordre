@@ -456,9 +456,6 @@ export default function DossiersList() {
           <h1 className="text-3xl font-bold text-slate-900 tracking-tight dark:text-slate-100">
             Liste des dossiers
           </h1>
-          <p className="text-slate-500 mt-1 dark:text-slate-400">
-            Recherche et gestion de tous les dossiers fournisseurs.
-          </p>
         </div>
         <div className="flex gap-3">
           <button

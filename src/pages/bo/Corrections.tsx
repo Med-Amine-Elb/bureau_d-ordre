@@ -64,9 +64,6 @@ export default function Corrections() {
           <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100 tracking-tight flex items-center gap-3">
             <RotateCcw className="w-8 h-8 text-orange-600" /> Corrections et retours
           </h1>
-          <p className="text-slate-500 dark:text-slate-400 mt-1 ml-11">
-            Gérez ici les dossiers renvoyés par le Prescripteur ou la DCF.
-          </p>
         </div>
       </div>
 
