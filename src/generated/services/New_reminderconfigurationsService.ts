@@ -39,8 +39,10 @@ export class New_reminderconfigurationsService {
       id);
   }
 
-  public static async get(id: string, options?: IGetOptions): Promise<IOperationResult<New_reminderconfigurations>> {
-    const result = await New_reminderconfigurationsService.client.retrieveRecordAsync<New_reminderconfigurations>(
+  public static get<TResult = import('../models/New_reminderconfigurationsModel').New_reminderconfigurations>(id: string, options?: IGetOptions): Promise<IOperationResult<TResult>>;
+  public static get(id: string, options?: IGetOptions): Promise<IOperationResult<New_reminderconfigurations>>;
+  public static async get<TResult>(id: string, options?: IGetOptions): Promise<IOperationResult<TResult>> {
+    const result = await New_reminderconfigurationsService.client.retrieveRecordAsync<TResult>(
       New_reminderconfigurationsService.dataSourceName,
       id,
       options
@@ -48,8 +50,10 @@ export class New_reminderconfigurationsService {
     return result;
   }
 
-  public static async getAll(options?: IGetAllOptions): Promise<IOperationResult<New_reminderconfigurations[]>> {
-    const result = await New_reminderconfigurationsService.client.retrieveMultipleRecordsAsync<New_reminderconfigurations>(
+  public static getAll<TResult = import('../models/New_reminderconfigurationsModel').New_reminderconfigurations>(options?: IGetAllOptions): Promise<IOperationResult<TResult[]>>;
+  public static getAll(options?: IGetAllOptions): Promise<IOperationResult<New_reminderconfigurations[]>>;
+  public static async getAll<TResult>(options?: IGetAllOptions): Promise<IOperationResult<TResult[]>> {
+    const result = await New_reminderconfigurationsService.client.retrieveMultipleRecordsAsync<TResult>(
       New_reminderconfigurationsService.dataSourceName,
       options
     );

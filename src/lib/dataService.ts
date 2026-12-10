@@ -251,7 +251,9 @@ export interface DepartmentLookup extends ReferenceAudit {
 export interface SystemConfig {
   new_reminderconfigurationid: string;
   new_remindersenabled: boolean;
+  new_initialackdelaydays: number;
   new_initialdelaydays: number;
+  new_initialprocessingdelaydays: number;
   new_repeatintervaldays: number;
   new_invoicereceiptlimitdays: number;
 }
@@ -295,6 +297,15 @@ export interface InternalReminderTrackingEntry {
   lastReminderAt: string;
   relatedReference?: string;
   history: Array<{ date: string; recipientName: string; actorName: string; description: string; origin: "automatic" | "manual" | "other" }>;
+}
+
+export interface ManualReminderEmailInput {
+  dossier: Dossier;
+  recipientId: string;
+  recipientRole: string;
+  relatedReference: string;
+  subject: string;
+  message: string;
 }
 
 export interface DossierCorrectionInfo {
@@ -363,6 +374,14 @@ const RECEIPT_ROLE_BY_STATUS: Partial<Record<number, TransmissionRole>> = {
   140: "Agence",
 };
 
+const PENDING_TRANSMISSION_STATUSES_BY_ROLE: Partial<Record<TransmissionRole, number[]>> = {
+  Prescripteur: [30],
+  BO: [50, 120],
+  DCF: [70],
+  "Trésorerie": [100],
+  Agence: [130],
+};
+
 const AUDIT_EVENT_TYPE_CODES: Record<DossierAuditEventType, number> = {
   DossierCreated: 871840000,
   DossierUpdated: 871840001,
@@ -382,6 +401,12 @@ const AUDIT_EVENT_TYPE_CODES: Record<DossierAuditEventType, number> = {
   ReminderSent: 871840015,
   DossierArchived: 871840016,
   DossierBlocked: 871840017,
+};
+
+const reminderDeliveryFingerprint = (folderId?: string, recipientId?: string, sentAt?: string): string => {
+  const timestamp = sentAt ? Date.parse(sentAt) : Number.NaN;
+  if (!folderId || !recipientId || !Number.isFinite(timestamp)) return "";
+  return `${folderId.toLowerCase()}|${recipientId.toLowerCase()}|${timestamp}`;
 };
 
 const getCurrentAuditRole = (): TransmissionRole | undefined => {
@@ -445,8 +470,6 @@ const getCurrentSystemUserId = async (): Promise<string> => {
 
   try {
     const context = await getContext();
-    const contextSystemUserId = context.user.systemUserId?.replace(/[{}]/g, "");
-    if (isGuid(contextSystemUserId)) return contextSystemUserId;
     const entraObjectId = context.user.objectId?.replace(/[{}]/g, "");
     if (isGuid(entraObjectId)) {
       const result = await SystemusersService.getAll({
@@ -865,17 +888,33 @@ export const dataService = {
     const now = new Date();
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
     const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-    const result = await New_dossierauditeventsService.getAll({
-      filter: `new_eventtype eq ${AUDIT_EVENT_TYPE_CODES.ReminderSent} and new_eventdate ge ${monthStart.toISOString()} and new_eventdate lt ${nextMonthStart.toISOString()}`,
-      select: ["new_dossierauditeventid"],
-      top: 5000,
-    });
-    if (result.error) throw new Error("Impossible de charger le nombre de relances du mois.");
-    return result.data?.length ?? 0;
+    const [result, sentManualResult] = await Promise.all([
+      New_dossierauditeventsService.getAll({
+        filter: `new_eventtype eq ${AUDIT_EVENT_TYPE_CODES.ReminderSent} and new_eventdate ge ${monthStart.toISOString()} and new_eventdate lt ${nextMonthStart.toISOString()}`,
+        select: ["new_dossierauditeventid", "new_eventdate", "_new_dossier_value", "_new_recipient_value"],
+        top: 5000,
+      }),
+      New_notificationsService.getAll({
+        filter: `new_emailstatus eq 871840001 and new_emailsenton ge ${monthStart.toISOString()} and new_emailsenton lt ${nextMonthStart.toISOString()} and startswith(new_notificationkey,'manual-reminder|')`,
+        select: ["new_notificationid", "new_emailsenton", "_new_folder_value", "_new_recipient_value"],
+        top: 5000,
+      }),
+    ]);
+    if (result.error || sentManualResult.error) throw new Error("Impossible de charger le nombre de relances du mois.");
+    const countedDeliveries = new Set<string>();
+    for (const event of result.data ?? []) {
+      const key = reminderDeliveryFingerprint(event._new_dossier_value, event._new_recipient_value, event.new_eventdate);
+      countedDeliveries.add(key || `audit:${event.new_dossierauditeventid}`);
+    }
+    for (const notification of sentManualResult.data ?? []) {
+      const key = reminderDeliveryFingerprint(notification._new_folder_value, notification._new_recipient_value, notification.new_emailsenton);
+      countedDeliveries.add(key || `notification:${notification.new_notificationid}`);
+    }
+    return countedDeliveries.size;
   },
 
   getDueInternalReminders: async (now: Date = new Date()): Promise<DueInternalReminder[]> => {
-    const [dossiers, config, receiptsResult, remindersResult, userCandidates] = await Promise.all([
+    const [dossiers, config, receiptsResult, remindersResult, sentManualResult, transmissionsResult, stageEventsResult, userCandidates] = await Promise.all([
       dataService.getDossiers(),
       dataService.getSystemConfig(),
       New_dossierauditeventsService.getAll({
@@ -893,16 +932,54 @@ export const dataService = {
         orderBy: ["new_eventdate desc"],
         top: 5000,
       }),
+      New_notificationsService.getAll({
+        filter: "new_emailstatus eq 871840001 and startswith(new_notificationkey,'manual-reminder|')",
+        select: ["new_emailsenton", "new_notificationkey", "_new_folder_value", "_new_recipient_value"],
+        orderBy: ["new_emailsenton desc"],
+        top: 5000,
+      }),
+      New_transmissionsService.getAll({
+        filter: "new_transmissionstatus eq 871840000",
+        select: ["new_transmissionid", "new_transmissiondate", "new_torole", "new_transmissionstatus", "_new_folder_value", "_new_collector_value"],
+        orderBy: ["new_transmissiondate desc"],
+        top: 5000,
+      }),
+      New_dossierauditeventsService.getAll({
+        filter: "new_newstatus eq 10 or new_newstatus eq 20 or new_newstatus eq 50 or new_newstatus eq 90 or new_newstatus eq 120",
+        select: ["new_dossierauditeventid", "new_eventdate", "new_eventtype", "new_newstatus", "new_actorrole", "_new_dossier_value", "_new_recipient_value"],
+        orderBy: ["new_eventdate desc"],
+        top: 5000,
+      }),
       dataService.getUserProfileCandidates(),
     ]);
 
-    if (receiptsResult.error || remindersResult.error) {
-      throw new Error("Impossible de lire les événements nécessaires au calcul des relances.");
+    if (receiptsResult.error || remindersResult.error || sentManualResult.error || transmissionsResult.error || stageEventsResult.error) {
+      throw new Error("Impossible de lire les événements et transmissions nécessaires au calcul des relances.");
     }
     if (!config.new_remindersenabled) return [];
 
     const dossierById = new Map(dossiers.map((dossier) => [dossier.new_folderid.toLowerCase(), dossier]));
-    const reminderRows = remindersResult.data ?? [];
+    const reminderRows = [...(remindersResult.data ?? [])];
+    const latestManualReminderByStage = new Map<string, string>();
+    for (const notification of sentManualResult.data ?? []) {
+      const keyParts = (notification.new_notificationkey ?? "").split("|");
+      const status = Number(keyParts[1]);
+      const anchorId = keyParts[3] ?? "";
+      if (!notification.new_emailsenton || !anchorId || !Number.isFinite(status)) continue;
+      const folderId = String(notification._new_folder_value ?? "").toLowerCase();
+      const stageKey = `${folderId}|${anchorId.toLowerCase()}|${status}`;
+      const previousDate = latestManualReminderByStage.get(stageKey);
+      if (!previousDate || Date.parse(notification.new_emailsenton) > Date.parse(previousDate)) {
+        latestManualReminderByStage.set(stageKey, notification.new_emailsenton);
+      }
+      reminderRows.push({
+        new_eventdate: notification.new_emailsenton,
+        new_newstatus: status as New_dossierauditevents["new_newstatus"],
+        new_relatedreference: anchorId,
+        _new_recipient_value: notification._new_recipient_value,
+      } as New_dossierauditevents);
+    }
+    reminderRows.sort((a, b) => Date.parse(b.new_eventdate ?? "") - Date.parse(a.new_eventdate ?? ""));
     const latestReceiptByFolder = new Map<string, New_dossierauditevents>();
 
     for (const receipt of receiptsResult.data ?? []) {
@@ -913,6 +990,29 @@ export const dataService = {
       const receiptAt = Date.parse(receipt.new_eventdate ?? "");
       if (!recipientId || !Number.isFinite(receiptAt)) continue;
       if (!latestReceiptByFolder.has(folderId)) latestReceiptByFolder.set(folderId, receipt);
+    }
+
+    // An unacknowledged transmission has no ReceiptConfirmed audit event yet.
+    // Use its own transmission id/date as the reminder anchor until it is acknowledged.
+    const latestPendingTransmissionByFolder = new Map<string, New_transmissions>();
+    for (const transmission of transmissionsResult.data ?? []) {
+      const folderId = String(transmission._new_folder_value ?? "").toLowerCase();
+      const dossier = folderId ? dossierById.get(folderId) : undefined;
+      const sentAt = Date.parse(transmission.new_transmissiondate ?? "");
+      if (!folderId || !dossier || !Number.isFinite(sentAt) || !transmission._new_collector_value) continue;
+      if ([150, 160, 170, 200].includes(Number(dossier.new_status))) continue;
+      const recipientRole = TRANSMISSION_ROLE_BY_CODE[Number(transmission.new_torole)];
+      if (!recipientRole || !PENDING_TRANSMISSION_STATUSES_BY_ROLE[recipientRole]?.includes(Number(dossier.new_status))) continue;
+      if (!latestPendingTransmissionByFolder.has(folderId)) latestPendingTransmissionByFolder.set(folderId, transmission);
+    }
+    const latestFallbackStageEventByFolder = new Map<string, New_dossierauditevents>();
+    for (const event of stageEventsResult.data ?? []) {
+      const folderId = String(event._new_dossier_value ?? "").toLowerCase();
+      const dossier = folderId ? dossierById.get(folderId) : undefined;
+      const status = Number(event.new_newstatus);
+      if (!folderId || !dossier || status !== Number(dossier.new_status)) continue;
+      if (![10, 20, 50, 90, 120].includes(status)) continue;
+      if (!latestFallbackStageEventByFolder.has(folderId)) latestFallbackStageEventByFolder.set(folderId, event);
     }
 
     const recipientNameById = new Map<string, string>();
@@ -927,41 +1027,119 @@ export const dataService = {
       const recipientName = String(raw["_new_recipient_value@OData.Community.Display.V1.FormattedValue"] ?? "").trim();
       if (recipientId && recipientName) recipientNameById.set(recipientId, recipientName);
     }
+    for (const transmission of latestPendingTransmissionByFolder.values()) {
+      const raw = transmission as New_transmissions & Record<string, unknown>;
+      const recipientId = String(transmission._new_collector_value ?? "").toLowerCase();
+      const recipientName = String(raw["_new_collector_value@OData.Community.Display.V1.FormattedValue"] ?? "").trim();
+      if (recipientId && recipientName) recipientNameById.set(recipientId, recipientName);
+    }
     const roleNameByCode = new Map<number, string>(
       Object.entries(TRANSMISSION_ROLE_CODES).map(([role, code]) => [code, role] as [number, string]),
     );
     const pending: DueInternalReminder[] = [];
-    const initialDelayDays = Math.max(1, config.new_initialdelaydays || 7);
+    const acknowledgmentDelayDays = Math.max(1, config.new_initialackdelaydays || 1);
+    const processingDelayDays = Math.max(1, config.new_initialprocessingdelaydays || config.new_initialdelaydays || 5);
     const repeatIntervalDays = Math.max(1, config.new_repeatintervaldays || 1);
     const dayMs = 24 * 60 * 60 * 1000;
 
+    const reminderAnchors = new Map<string, {
+      anchorId: string;
+      anchorAt: string;
+      status: number;
+      recipientId: string;
+      roleCode: number;
+      initialDelayDays: number;
+    }>();
+
     for (const [folderId, receipt] of latestReceiptByFolder) {
+      reminderAnchors.set(folderId, {
+        anchorId: String(receipt.new_dossierauditeventid ?? "").toLowerCase(),
+        anchorAt: receipt.new_eventdate ?? "",
+        status: Number(receipt.new_newstatus),
+        recipientId: String(receipt._new_recipient_value ?? ""),
+        roleCode: Number(receipt.new_actorrole),
+        initialDelayDays: processingDelayDays,
+      });
+    }
+    for (const [folderId, transmission] of latestPendingTransmissionByFolder) {
+      const currentAnchor = reminderAnchors.get(folderId);
+      const sentAt = Date.parse(transmission.new_transmissiondate ?? "");
+      if (currentAnchor && Date.parse(currentAnchor.anchorAt) > sentAt) continue;
+      reminderAnchors.set(folderId, {
+        anchorId: String(transmission.new_transmissionid ?? "").toLowerCase(),
+        anchorAt: transmission.new_transmissiondate ?? "",
+        status: Number(dossierById.get(folderId)?.new_status),
+        recipientId: String(transmission._new_collector_value ?? ""),
+        roleCode: Number(transmission.new_torole),
+        initialDelayDays: acknowledgmentDelayDays,
+      });
+    }
+    for (const [folderId, event] of latestFallbackStageEventByFolder) {
+      if (reminderAnchors.has(folderId)) continue;
       const dossier = dossierById.get(folderId);
-      if (!dossier) continue;
-      const receiptId = String(receipt.new_dossierauditeventid ?? "").toLowerCase();
-      const recipientId = String(receipt._new_recipient_value ?? "");
+      const recipientId = String(event._new_recipient_value || dossier?.new_owner_user_id || "");
+      const eventAt = event.new_eventdate || dossier?.modifiedon || "";
+      if (!recipientId || !eventAt) continue;
+      const status = Number(event.new_newstatus);
+      const raw = event as New_dossierauditevents & Record<string, unknown>;
+      const eventRecipientId = String(event._new_recipient_value ?? "").toLowerCase();
+      const eventRecipientName = String(raw["_new_recipient_value@OData.Community.Display.V1.FormattedValue"] ?? "").trim();
+      if (eventRecipientId === recipientId.toLowerCase() && eventRecipientName) {
+        recipientNameById.set(recipientId.toLowerCase(), eventRecipientName);
+      }
+      reminderAnchors.set(folderId, {
+        anchorId: String(event.new_dossierauditeventid || `${folderId}-${status}`).toLowerCase(),
+        anchorAt: eventAt,
+        status,
+        recipientId,
+        roleCode: TRANSMISSION_ROLE_CODES.BO,
+        initialDelayDays: [50, 120].includes(status) ? acknowledgmentDelayDays : processingDelayDays,
+      });
+    }
+    for (const dossier of dossiers) {
+      if (Number(dossier.new_status) !== 20 || reminderAnchors.has(dossier.new_folderid.toLowerCase())) continue;
+      if (!dossier.new_owner_user_id || !dossier.modifiedon) continue;
+      const folderId = dossier.new_folderid.toLowerCase();
+      reminderAnchors.set(folderId, {
+        anchorId: `${folderId}-20`,
+        anchorAt: dossier.modifiedon,
+        status: 20,
+        recipientId: dossier.new_owner_user_id,
+        roleCode: TRANSMISSION_ROLE_CODES.BO,
+        initialDelayDays: processingDelayDays,
+      });
+    }
+
+    for (const [folderId, anchor] of reminderAnchors) {
+      const dossier = dossierById.get(folderId);
+      if (!dossier || !anchor.anchorId || !anchor.recipientId || !anchor.anchorAt) continue;
+      const recipientId = anchor.recipientId;
       const relatedReminders = reminderRows.filter((reminder) =>
-        String(reminder.new_relatedreference ?? "").toLowerCase() === receiptId &&
-        Number(reminder.new_newstatus) === Number(receipt.new_newstatus) &&
+        String(reminder.new_relatedreference ?? "").toLowerCase() === anchor.anchorId &&
+        Number(reminder.new_newstatus) === anchor.status &&
         (!reminder._new_recipient_value || String(reminder._new_recipient_value).toLowerCase() === recipientId.toLowerCase()) &&
-        Date.parse(reminder.new_eventdate ?? "") >= Date.parse(receipt.new_eventdate ?? ""),
+        Date.parse(reminder.new_eventdate ?? "") >= Date.parse(anchor.anchorAt),
       );
       const lastReminder = relatedReminders[0];
       const dueAtMs = lastReminder
         ? Date.parse(lastReminder.new_eventdate ?? "") + repeatIntervalDays * dayMs
-        : Date.parse(receipt.new_eventdate ?? "") + initialDelayDays * dayMs;
-      if (!Number.isFinite(dueAtMs) || now.getTime() < dueAtMs) continue;
+        : Date.parse(anchor.anchorAt) + anchor.initialDelayDays * dayMs;
+      const latestManualReminderAt = latestManualReminderByStage.get(`${folderId}|${anchor.anchorId.toLowerCase()}|${anchor.status}`);
+      const manualReminderDueAt = latestManualReminderAt
+        ? Date.parse(latestManualReminderAt) + repeatIntervalDays * dayMs
+        : Number.POSITIVE_INFINITY;
+      const nextDueAt = Math.max(dueAtMs, manualReminderDueAt === Number.POSITIVE_INFINITY ? 0 : manualReminderDueAt);
+      if (!Number.isFinite(dueAtMs) || now.getTime() < nextDueAt) continue;
 
-      const roleCode = Number(receipt.new_actorrole);
       pending.push({
         dossier,
         recipientId,
         recipientName: recipientNameById.get(recipientId.toLowerCase()) ?? "Nom indisponible dans Dataverse",
         recipientEmail: recipientEmailById.get(recipientId.toLowerCase()) ?? "",
-        recipientRole: roleNameByCode.get(roleCode) ?? "Responsable interne",
-        receiptEventId: receiptId,
+        recipientRole: roleNameByCode.get(anchor.roleCode) ?? "Responsable interne",
+        receiptEventId: anchor.anchorId,
         dueAt: new Date(dueAtMs).toISOString(),
-        lastReminderAt: lastReminder?.new_eventdate || undefined,
+        lastReminderAt: latestManualReminderAt || lastReminder?.new_eventdate || undefined,
       });
     }
 
@@ -969,24 +1147,33 @@ export const dataService = {
   },
 
   getInternalReminderTracking: async (): Promise<InternalReminderTrackingEntry[]> => {
-    const [dossiers, remindersResult, userCandidates] = await Promise.all([
+    const [dossiers, remindersResult, sentManualResult, userCandidates] = await Promise.all([
       dataService.getDossiers(),
       New_dossierauditeventsService.getAll({
         filter: `new_eventtype eq ${AUDIT_EVENT_TYPE_CODES.ReminderSent}`,
         select: [
-          "new_dossierauditeventid", "new_eventdate", "new_eventname", "new_newcolumn", "new_actorrole",
+          "new_dossierauditeventid", "new_eventdate", "new_eventname", "new_newcolumn", "new_actorrole", "new_torole",
           "new_newstatus", "new_relatedreference", "new_channel",
           "_new_dossier_value", "_new_recipient_value", "_new_actor_value",
         ],
         orderBy: ["new_eventdate desc"],
         top: 5000,
       }),
+      New_notificationsService.getAll({
+        filter: "new_emailstatus eq 871840001 and startswith(new_notificationkey,'manual-reminder|')",
+        select: ["new_notificationid", "new_emailsenton", "new_title", "new_notificationkey", "_new_folder_value", "_new_recipient_value", "_createdby_value"],
+        orderBy: ["new_emailsenton desc"],
+        top: 5000,
+      }),
       dataService.getUserProfileCandidates(),
     ]);
-    if (remindersResult.error) throw new Error("Impossible de charger l’historique des relances.");
+    if (remindersResult.error || sentManualResult.error) throw new Error("Impossible de charger l’historique des relances.");
 
     const dossierById = new Map(dossiers.map((dossier) => [dossier.new_folderid.toLowerCase(), dossier]));
     const rows = remindersResult.data ?? [];
+    const auditedDeliveryFingerprints = new Set(rows
+      .map((row) => reminderDeliveryFingerprint(row._new_dossier_value, row._new_recipient_value, row.new_eventdate))
+      .filter(Boolean));
     const recipientInfoById = new Map<string, { name: string; email: string }>(
       userCandidates.map((user) => [user.systemuserid.toLowerCase(), { name: user.fullname, email: user.internalemailaddress }]),
     );
@@ -1003,6 +1190,8 @@ export const dataService = {
       if (name && !existing) recipientInfoById.set(recipientId, { name, email: "" });
     }
 
+    const profiles = await dataService.getUserProfiles(userCandidates);
+    const recipientRoleById = new Map(profiles.filter((profile) => profile.active).map((profile) => [profile.userId.toLowerCase(), profile.role]));
     const roleNameByCode = new Map<number, string>(
       Object.entries(TRANSMISSION_ROLE_CODES).map(([role, code]) => [code, role] as [number, string]),
     );
@@ -1036,13 +1225,21 @@ export const dataService = {
             : row.new_eventname || row.new_newcolumn || "Relance envoyée",
         origin,
       };
+      const roleCode = Number(row.new_torole) || TRANSMISSION_ROLE_CODES[recipientRoleById.get(recipientId.toLowerCase()) ?? "BO"] || Number(row.new_actorrole);
       const existing = trackingByDossier.get(folderId);
       if (existing) {
         existing.reminderCount += 1;
         existing.history.push(historyItem);
+        if (Date.parse(date) > Date.parse(existing.lastReminderAt)) {
+          existing.lastReminderAt = date;
+          existing.recipientId = recipientId;
+          existing.recipientName = recipientName;
+          existing.recipientEmail = recipient?.email ?? "";
+          existing.recipientRole = roleNameByCode.get(roleCode) ?? existing.recipientRole;
+          existing.relatedReference = row.new_relatedreference || undefined;
+        }
         continue;
       }
-      const roleCode = Number(row.new_actorrole);
       trackingByDossier.set(folderId, {
         dossier,
         reminderCount: 1,
@@ -1055,7 +1252,90 @@ export const dataService = {
         history: [historyItem],
       });
     }
+    for (const row of sentManualResult.data ?? []) {
+      const folderId = String(row._new_folder_value ?? "").toLowerCase();
+      const dossier = dossierById.get(folderId);
+      const date = row.new_emailsenton;
+      const recipientId = String(row._new_recipient_value ?? "");
+      const recipient = recipientInfoById.get(recipientId.toLowerCase());
+      if (!dossier || !date || !Number.isFinite(Date.parse(date)) || !recipientId) continue;
+      const deliveryFingerprint = reminderDeliveryFingerprint(folderId, recipientId, date);
+      if (deliveryFingerprint && auditedDeliveryFingerprints.has(deliveryFingerprint)) continue;
+      const keyParts = (row.new_notificationkey ?? "").split("|");
+      const roleCode = Number(keyParts[2]);
+      const anchorId = keyParts[3] ?? "";
+      const recipientName = recipient?.name || "Destinataire inconnu";
+      const actorName = recipientInfoById.get(String(row._createdby_value ?? "").toLowerCase())?.name ?? "";
+      const existing = trackingByDossier.get(folderId);
+      const item = {
+        date,
+        recipientName,
+        actorName,
+        description: "Relance envoyée manuellement",
+        origin: "manual" as const,
+      };
+      if (existing) {
+        existing.reminderCount += 1;
+        existing.history.push(item);
+        if (Date.parse(date) > Date.parse(existing.lastReminderAt)) {
+          existing.lastReminderAt = date;
+          existing.recipientId = recipientId;
+          existing.recipientName = recipientName;
+          existing.recipientEmail = recipient?.email ?? "";
+          existing.recipientRole = roleNameByCode.get(roleCode) ?? existing.recipientRole;
+          existing.relatedReference = anchorId || undefined;
+        }
+        continue;
+      }
+      trackingByDossier.set(folderId, {
+        dossier,
+        reminderCount: 1,
+        recipientId,
+        recipientName,
+        recipientEmail: recipient?.email ?? "",
+        recipientRole: roleNameByCode.get(roleCode) ?? "Responsable interne",
+        lastReminderAt: date,
+        relatedReference: anchorId || undefined,
+        history: [item],
+      });
+    }
+    for (const entry of trackingByDossier.values()) {
+      entry.history.sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+    }
     return [...trackingByDossier.values()].sort((a, b) => Date.parse(b.lastReminderAt) - Date.parse(a.lastReminderAt));
+  },
+
+  queueManualReminderEmail: async (input: ManualReminderEmailInput): Promise<void> => {
+    if (!isGuid(input.dossier.new_folderid) || !isGuid(input.recipientId)) {
+      throw new Error("Le dossier ou le destinataire de la relance est invalide.");
+    }
+    const subject = input.subject.trim();
+    const message = input.message.trim();
+    if (!subject || subject.length > 200) throw new Error("L’objet doit contenir entre 1 et 200 caractères.");
+    if (!message || message.length > 2000) throw new Error("Le message doit contenir entre 1 et 2 000 caractères.");
+    if (!input.relatedReference.trim() || input.relatedReference.length > 80) throw new Error("La référence de l’étape du dossier est invalide.");
+    const status = Number(input.dossier.new_status);
+    const roleCode = TRANSMISSION_ROLE_CODES[input.recipientRole as TransmissionRole] ?? TRANSMISSION_ROLE_CODES.BO;
+    const key = `manual-reminder|${status}|${roleCode}|${input.relatedReference.toLowerCase()}|${Date.now()}`;
+    const record = {
+      new_notificationname: `Relance ${input.dossier.new_folder_number}`,
+      new_notificationkey: key,
+      new_title: subject,
+      new_message: message,
+      new_createddate: new Date().toISOString(),
+      new_isread: false,
+      new_emailstatus: 871840000 as New_notificationsnew_emailstatus,
+      new_notificationcategory: 871840001 as New_notificationsnew_notificationcategory,
+      new_notificationtype: 871840001 as New_notificationsnew_notificationtype,
+      statecode: 0 as New_notificationsstatecode,
+      "new_Folder@odata.bind": `/new_folders(${input.dossier.new_folderid})`,
+      "new_Recipient@odata.bind": `/systemusers(${input.recipientId})`,
+      new_actionurl: getDossierActionUrl(input.dossier.new_folderid),
+    } satisfies Omit<New_notificationsBase, "new_notificationid">;
+    const result = await New_notificationsService.create(record);
+    if (!result.success || result.error || !result.data?.new_notificationid) {
+      throw new Error(`Le courriel n’a pas pu être mis en file d’envoi. ${getDataverseErrorMessage(result.error)}`);
+    }
   },
 
   recordManualReminder: async (input: {
@@ -1882,11 +2162,13 @@ export const dataService = {
     const rows = result.data ?? [];
     if (rows.length > 1) throw new Error("La table Reminder Configuration doit contenir une seule ligne de configuration globale.");
     const row = rows[0];
-    if (!row) return { new_reminderconfigurationid: "", new_remindersenabled: true, new_initialdelaydays: 7, new_repeatintervaldays: 1, new_invoicereceiptlimitdays: 5 };
+    if (!row) return { new_reminderconfigurationid: "", new_remindersenabled: true, new_initialackdelaydays: 1, new_initialdelaydays: 5, new_initialprocessingdelaydays: 5, new_repeatintervaldays: 1, new_invoicereceiptlimitdays: 5 };
     return {
       new_reminderconfigurationid: row.new_reminderconfigurationid,
       new_remindersenabled: row.new_remindersenabled ?? true,
-      new_initialdelaydays: row.new_initialdelaydays ?? 7,
+      new_initialackdelaydays: row.new_initialackdelaydays ?? 1,
+      new_initialdelaydays: row.new_initialprocessingdelaydays ?? row.new_initialdelaydays ?? 5,
+      new_initialprocessingdelaydays: row.new_initialprocessingdelaydays ?? row.new_initialdelaydays ?? 5,
       new_repeatintervaldays: row.new_repeatintervaldays ?? 1,
       new_invoicereceiptlimitdays: row.new_invoicereceiptlimitdays ?? 5,
     };
@@ -1901,7 +2183,9 @@ export const dataService = {
     const record = {
       new_newcolumn: "Configuration globale des relances",
       new_remindersenabled: config.new_remindersenabled ?? true,
-      new_initialdelaydays: config.new_initialdelaydays ?? 7,
+      new_initialackdelaydays: config.new_initialackdelaydays ?? 1,
+      new_initialdelaydays: config.new_initialprocessingdelaydays ?? config.new_initialdelaydays ?? 5,
+      new_initialprocessingdelaydays: config.new_initialprocessingdelaydays ?? config.new_initialdelaydays ?? 5,
       new_repeatintervaldays: config.new_repeatintervaldays ?? 1,
       new_invoicereceiptlimitdays: config.new_invoicereceiptlimitdays ?? 5,
     };

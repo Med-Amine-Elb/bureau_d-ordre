@@ -37,6 +37,7 @@ import UtilisateursAdmin from "@/pages/admin/Utilisateurs"
 import DossiersAdmin from "@/pages/admin/Dossiers"
 import ReferencesAdmin from "@/pages/admin/References"
 import ConfigurationAdmin from "@/pages/admin/Configuration"
+import RelancesAdmin from "@/pages/admin/Relances"
 import OuvrirDossier from "@/pages/OuvrirDossier"
 
 
@@ -88,6 +89,7 @@ export const router = createHashRouter([
       { path: "admin/utilisateurs", element: <UtilisateursAdmin /> },
       { path: "admin/references", element: <ReferencesAdmin /> },
       { path: "admin/configuration", element: <ConfigurationAdmin /> },
+      { path: "admin/relances", element: <RelancesAdmin /> },
     ],
   },
 ]);

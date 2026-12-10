@@ -15,15 +15,15 @@ export type New_reminderconfigurationsstatuscode = keyof typeof New_reminderconf
 
 export interface New_reminderconfigurationsBase {
   importsequencenumber?: number;
+  new_initialackdelaydays?: number;
   new_initialdelaydays?: number;
+  new_initialprocessingdelaydays?: number;
   new_invoicereceiptlimitdays?: number;
   new_newcolumn?: string;
   new_reminderconfigurationid: string;
   new_remindersenabled?: boolean;
   new_repeatintervaldays?: number;
   overriddencreatedon?: string;
-  ownerid: string;
-  owneridtype: string;
   statecode: New_reminderconfigurationsstatecode;
   statuscode?: New_reminderconfigurationsstatuscode;
   timezoneruleversionnumber?: number;
@@ -31,20 +31,10 @@ export interface New_reminderconfigurationsBase {
 }
 
 export interface New_reminderconfigurations extends New_reminderconfigurationsBase {
-  createdbyname?: string;
-  createdbyyominame: string;
   createdon?: string;
-  createdonbehalfbyname?: string;
-  createdonbehalfbyyominame: string;
-  modifiedbyname?: string;
-  modifiedbyyominame: string;
   modifiedon?: string;
-  modifiedonbehalfbyname?: string;
-  modifiedonbehalfbyyominame: string;
   new_remindersenabledname?: string;
-  owneridname: string;
-  owneridyominame: string;
-  owningbusinessunitname: string;
+  ownerid: string;
   statecodename?: string;
   statuscodename?: string;
   versionnumber?: number;

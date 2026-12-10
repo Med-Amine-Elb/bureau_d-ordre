@@ -2,7 +2,7 @@ import { Outlet, NavLink, useLocation, useNavigate } from "react-router-dom"
 import {
   LayoutDashboard, Package, Users, FileText,
   Settings, LogOut,
-  Sun, Moon, Bell, RotateCcw,
+  Sun, Moon, Bell, BellRing, RotateCcw,
   Calendar, Trash2, AlertTriangle, Inbox, CircleUserRound,
   Menu, X
 } from "lucide-react"
@@ -270,6 +270,7 @@ export default function DashboardLayout() {
   const menuItems = isAdmin ? [
     { icon: LayoutDashboard, label: "Dashboard", path: "/admin/dashboard" },
     { icon: FileText, label: "Supervision", path: "/admin/dossiers" },
+    { icon: BellRing, label: "Relances", path: "/admin/relances" },
     { icon: Users, label: "Utilisateurs", path: "/admin/utilisateurs" },
     { icon: Package, label: "Tables Réf", path: "/admin/references" },
     { icon: Settings, label: "Configuration", path: "/admin/configuration" }

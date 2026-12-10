@@ -13,9 +13,9 @@ import type { SystemConfig } from "@/lib/dataService";
 export default function AdminConfiguration() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  
-  const [enabled, setEnabled] = useState(true);
-  const [initialDelayDays, setInitialDelayDays] = useState(7);
+
+  const [acknowledgmentDelayDays, setAcknowledgmentDelayDays] = useState(1);
+  const [processingDelayDays, setProcessingDelayDays] = useState(5);
   const [repeatIntervalDays, setRepeatIntervalDays] = useState(1);
   const [invoiceReceiptLimitDays, setInvoiceReceiptLimitDays] = useState(5);
   const [configId, setConfigId] = useState("");
@@ -27,8 +27,8 @@ export default function AdminConfiguration() {
         const config = await dataService.getSystemConfig();
         if (config) {
           setConfigId(config.new_reminderconfigurationid);
-          setEnabled(config.new_remindersenabled);
-          setInitialDelayDays(config.new_initialdelaydays);
+          setAcknowledgmentDelayDays(config.new_initialackdelaydays);
+          setProcessingDelayDays(config.new_initialprocessingdelaydays);
           setRepeatIntervalDays(config.new_repeatintervaldays);
           setInvoiceReceiptLimitDays(config.new_invoicereceiptlimitdays);
         }
@@ -46,7 +46,7 @@ export default function AdminConfiguration() {
     setSaving(true);
 
     const valid = activeTab === "reminders"
-      ? Number.isInteger(initialDelayDays) && initialDelayDays >= 1 && Number.isInteger(repeatIntervalDays) && repeatIntervalDays >= 1
+      ? Number.isInteger(acknowledgmentDelayDays) && acknowledgmentDelayDays >= 1 && Number.isInteger(processingDelayDays) && processingDelayDays >= 1 && Number.isInteger(repeatIntervalDays) && repeatIntervalDays >= 1
       : Number.isInteger(invoiceReceiptLimitDays) && invoiceReceiptLimitDays >= 1;
     if (!valid) {
       toast.error("Le délai doit être un nombre entier supérieur ou égal à 1.");
@@ -57,15 +57,18 @@ export default function AdminConfiguration() {
     try {
       const payload: Partial<SystemConfig> = activeTab === "reminders"
         ? {
-            new_reminderconfigurationid: configId,
-            new_remindersenabled: enabled,
-            new_initialdelaydays: Number(initialDelayDays),
-            new_repeatintervaldays: Number(repeatIntervalDays),
-          }
+          new_reminderconfigurationid: configId,
+          new_remindersenabled: true,
+          new_initialackdelaydays: Number(acknowledgmentDelayDays),
+          new_initialprocessingdelaydays: Number(processingDelayDays),
+          // Keep the legacy field synchronized for the existing scheduled flow until it reads the new fields.
+          new_initialdelaydays: Number(processingDelayDays),
+          new_repeatintervaldays: Number(repeatIntervalDays),
+        }
         : {
-            new_reminderconfigurationid: configId,
-            new_invoicereceiptlimitdays: Number(invoiceReceiptLimitDays),
-          };
+          new_reminderconfigurationid: configId,
+          new_invoicereceiptlimitdays: Number(invoiceReceiptLimitDays),
+        };
 
       await dataService.updateSystemConfig(payload);
       if (!configId) {
@@ -90,9 +93,6 @@ export default function AdminConfiguration() {
         <h1 className="text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
           Paramètres
         </h1>
-        <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
-          Configurez les délais de traitement et les relances des dossiers.
-        </p>
       </div>
 
       <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0F172B]">
@@ -120,31 +120,28 @@ export default function AdminConfiguration() {
             <section aria-label="Relances" className="w-full space-y-6">
               <div>
                 <h2 className="text-lg font-bold text-slate-900 dark:text-white">Relances automatiques</h2>
-                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Définissez le premier envoi et la fréquence des rappels suivants.</p>
               </div>
-              <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-900/60">
-                <div>
-                  <label htmlFor="reminders-enabled" className="text-sm font-semibold text-slate-800 dark:text-slate-100">Activer les relances automatiques</label>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Elles cessent lorsque le statut du dossier change.</p>
-                </div>
-                <input id="reminders-enabled" type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} className="h-5 w-5 accent-[#1F3B73]" />
-              </div>
-              <div className="grid gap-5 md:grid-cols-2">
+              <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
                 <div className="space-y-2">
-                  <label htmlFor="initial-delay" className="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-200"><Clock className="h-4 w-4 text-blue-500" /> Première relance après</label>
+                  <label htmlFor="ack-delay" className="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-200"><Clock className="h-4 w-4 text-amber-500" /> Relance après envoi</label>
                   <div className="relative">
-                    <input id="initial-delay" type="number" min="1" required step="1" value={initialDelayDays} onChange={(e) => setInitialDelayDays(Number(e.target.value))} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 pr-16 text-sm font-semibold text-slate-950 focus:outline-none focus:ring-2 focus:ring-[#1F3B73]/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+                    <input id="ack-delay" type="number" min="1" required step="1" value={acknowledgmentDelayDays} onChange={(e) => setAcknowledgmentDelayDays(Number(e.target.value))} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 pr-16 text-sm font-semibold text-slate-950 focus:outline-none focus:ring-2 focus:ring-[#1F3B73]/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
                     <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-slate-400">jours</span>
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">À partir de l’accusé de réception par le rôle destinataire.</p>
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="repeat-interval" className="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-200"><BellRing className="h-4 w-4 text-indigo-500" /> Relances suivantes tous les</label>
+                  <label htmlFor="processing-delay" className="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-200"><Clock className="h-4 w-4 text-blue-500" /> Relance après accusé de réception</label>
+                  <div className="relative">
+                    <input id="processing-delay" type="number" min="1" required step="1" value={processingDelayDays} onChange={(e) => setProcessingDelayDays(Number(e.target.value))} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 pr-16 text-sm font-semibold text-slate-950 focus:outline-none focus:ring-2 focus:ring-[#1F3B73]/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-slate-400">jours</span>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <label htmlFor="repeat-interval" className="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-200"><BellRing className="h-4 w-4 text-indigo-500" /> Fréquence des relances suivantes</label>
                   <div className="relative">
                     <input id="repeat-interval" type="number" min="1" required step="1" value={repeatIntervalDays} onChange={(e) => setRepeatIntervalDays(Number(e.target.value))} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 pr-16 text-sm font-semibold text-slate-950 focus:outline-none focus:ring-2 focus:ring-[#1F3B73]/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
                     <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-slate-400">jours</span>
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Tant que le dossier reste à la même étape.</p>
                 </div>
               </div>
             </section>
@@ -153,10 +150,9 @@ export default function AdminConfiguration() {
               <div className="space-y-5">
                 <div>
                   <h2 className="text-lg font-bold text-slate-900 dark:text-white">Délai de réception d’une facture</h2>
-                  <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Définissez le délai autorisé entre la date de facture et sa réception au Bureau d’Ordre.</p>
                 </div>
                 <div className="max-w-xl space-y-2">
-                  <label htmlFor="invoice-receipt-limit" className="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-200"><Clock className="h-4 w-4 text-amber-500" /> Délai maximal entre la facture et sa réception</label>
+                  <label htmlFor="invoice-receipt-limit" className="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-200"><Clock className="h-4 w-4 text-amber-500" /> Délai maximal entre la date de la facture ou de l’avoir et sa réception</label>
                   <div className="relative">
                     <input id="invoice-receipt-limit" type="number" min="1" required step="1" value={invoiceReceiptLimitDays} onChange={(e) => setInvoiceReceiptLimitDays(Number(e.target.value))} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 pr-16 text-sm font-semibold text-slate-950 focus:outline-none focus:ring-2 focus:ring-[#1F3B73]/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
                     <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-slate-400">jours</span>
