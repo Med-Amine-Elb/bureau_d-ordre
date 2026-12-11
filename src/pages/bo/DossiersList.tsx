@@ -409,7 +409,9 @@ export default function DossiersList() {
   const filteredDossiers = dossiers.filter((d) => {
     const matchesSearch =
       d.new_folder_number?.toLowerCase().includes(search.toLowerCase()) ||
-      d.new_supplier_id?.toLowerCase().includes(search.toLowerCase());
+      d.new_supplier_id?.toLowerCase().includes(search.toLowerCase()) ||
+      d.new_personne_a_livrer?.toLowerCase().includes(search.toLowerCase()) ||
+      d.new_livreur_nom?.toLowerCase().includes(search.toLowerCase());
     const matchesType =
       filterType === "ALL" || d.new_document_type === filterType;
 
@@ -424,7 +426,7 @@ export default function DossiersList() {
 
     const matchesFournisseur = matchesSupplierFilter(d.new_supplier_id, filterFournisseur);
     const matchesDate =
-      !filterDate || d.new_reception_date.startsWith(filterDate);
+      !filterDate || d.new_reception_date?.startsWith(filterDate);
 
     return (
       matchesSearch &&
@@ -515,10 +517,10 @@ export default function DossiersList() {
                   {[
                     { id: "folder", label: "N° Dossier" },
                     { id: "type", label: "Type / Document" },
-                    { id: "supplier", label: "Fournisseur" },
+                    { id: "supplier", label: "Tiers / destinataire" },
                     { id: "company", label: "Société / Direction" },
-                    { id: "prescriber", label: "Prescripteur" },
-                    { id: "dates", label: "Dates (Fact. / Réc.)" },
+                    { id: "prescriber", label: "Responsable" },
+                    { id: "dates", label: "Dates" },
                     { id: "status", label: "Statut" }
                   ].map(col => {
                     const isChecked = visibleColumns.includes(col.id);
@@ -675,7 +677,7 @@ export default function DossiersList() {
               {visibleColumns.includes("supplier") && (
                 <th className={`text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider ${density === "comfortable" ? "px-6 py-4" : "px-4 py-2"
                   }`}>
-                  Fournisseur
+                  Tiers / destinataire
                 </th>
               )}
               {visibleColumns.includes("company") && (
@@ -687,13 +689,13 @@ export default function DossiersList() {
               {visibleColumns.includes("prescriber") && (
                 <th className={`text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider ${density === "comfortable" ? "px-6 py-4" : "px-4 py-2"
                   }`}>
-                  Prescripteur
+                  Responsable
                 </th>
               )}
               {visibleColumns.includes("dates") && (
                 <th className={`text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider ${density === "comfortable" ? "px-6 py-4" : "px-4 py-2"
                   }`}>
-                  Dates (Fact. / Réc.)
+                  Dates
                 </th>
               )}
               {visibleColumns.includes("status") && (
@@ -785,7 +787,9 @@ export default function DossiersList() {
                       <div className="flex flex-col items-start gap-1">
                         {getTypeBadge(dossier.new_document_type)}
                         <span className="text-[10px] font-medium text-slate-400 dark:text-slate-500 uppercase ml-2.5">
-                          {dossier.new_invoice_number || "N/A"}
+                          {dossier.new_document_type === 600
+                            ? dossier.new_description || "Courrier"
+                            : dossier.new_invoice_number || "N/A"}
                         </span>
                       </div>
                     </td>
@@ -793,7 +797,9 @@ export default function DossiersList() {
                   {visibleColumns.includes("supplier") && (
                     <td className={`${density === "comfortable" ? "px-6 py-4" : "px-4 py-2"}`}>
                       <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                        {dossier.new_document_type === 600 ? "Non applicable" : dossier.new_supplier_id || "Non renseigné"}
+                        {dossier.new_document_type === 600
+                          ? dossier.new_personne_a_livrer || "Destinataire non renseigné"
+                          : dossier.new_supplier_id || "Non renseigné"}
                       </div>
                     </td>
                   )}
@@ -801,10 +807,10 @@ export default function DossiersList() {
                     <td className={`${density === "comfortable" ? "px-6 py-4" : "px-4 py-2"}`}>
                       <div className="flex flex-col">
                         <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                          {dossier.new_company_id || "N/A"}
+                          {dossier.new_company_id || (dossier.new_document_type === 600 ? "Société non renseignée" : "N/A")}
                         </span>
                         <span className="text-[11px] text-slate-400 dark:text-slate-500 font-bold">
-                          {dossier.new_department_id || "N/A"}
+                          {dossier.new_department_id || (dossier.new_document_type === 600 ? "Direction non renseignée" : "N/A")}
                         </span>
                       </div>
                     </td>
@@ -812,7 +818,9 @@ export default function DossiersList() {
                   {visibleColumns.includes("prescriber") && (
                     <td className={`${density === "comfortable" ? "px-6 py-4" : "px-4 py-2"}`}>
                       <div className="text-sm text-slate-600 dark:text-slate-400 font-medium italic">
-                        {dossier.new_prescriber_id || "Non assigné"}
+                        {dossier.new_document_type === 600
+                          ? dossier.new_livreur_nom || "Livreur non renseigné"
+                          : dossier.new_prescriber_id || "Non assigné"}
                       </div>
                     </td>
                   )}
@@ -840,9 +848,9 @@ export default function DossiersList() {
                         )}
                         <span className="text-slate-600 dark:text-slate-300 font-semibold">
                           Réc:{" "}
-                          {new Date(
-                            dossier.new_reception_date,
-                          ).toLocaleDateString("fr-FR")}
+                          {dossier.new_reception_date
+                            ? new Date(dossier.new_reception_date).toLocaleDateString("fr-FR")
+                            : "N/A"}
                         </span>
                       </div>
                     </td>
