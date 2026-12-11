@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-export const PremiumGauge = ({ rate, count, total }: { rate: number; count: number; total: number }) => {
+export const PremiumGauge = ({ rate, count, total, caption = "terminés" }: { rate: number; count: number; total: number; caption?: string }) => {
   const [animatedRate, setAnimatedRate] = useState(0);
   const [displayRate, setDisplayRate] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
@@ -88,7 +88,7 @@ export const PremiumGauge = ({ rate, count, total }: { rate: number; count: numb
           {displayRate}%
         </span>
         <span className="text-[11px] text-slate-500 font-medium bg-slate-50 dark:bg-slate-800/80 px-2.5 py-0.5 rounded-full mt-1 transition-colors group-hover:bg-slate-100 dark:group-hover:bg-slate-700">
-          {count} sur {total} terminés
+          {count} sur {total} {caption}
         </span>
       </div>
     </div>

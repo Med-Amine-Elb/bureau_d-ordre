@@ -220,7 +220,7 @@ export default function DossierDetailDrawer({
             </div>
             {dossier && (
               <p className="text-xs text-slate-400 font-medium">
-                Reçu le {new Date(dossier.new_reception_date).toLocaleDateString('fr-FR')}
+                Reçu le {dossier.new_reception_date ? new Date(dossier.new_reception_date).toLocaleDateString('fr-FR') : "Date non renseignée"}
               </p>
             )}
           </div>

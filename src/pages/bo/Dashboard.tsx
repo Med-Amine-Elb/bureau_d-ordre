@@ -37,7 +37,7 @@ import { getDossierStatusLabel } from "@/lib/statusLabels";
 import type { Dossier, SystemUser, DepartmentLookup } from "@/lib/dataService";
 import { PremiumGauge } from "@/components/PremiumGauge";
 import TransmissionModal from "@/components/TransmissionModal";
-import { isInvoiceReceiptDeadlineType, isInvoiceReceiptOverdue } from "@/lib/invoiceReceiptDeadline";
+import { calculateInvoiceReceiptCompliance } from "@/lib/invoiceReceiptDeadline";
 
 
 
@@ -93,7 +93,10 @@ export default function DashboardBO() {
   const totalDossiersCount = dossiers.length;
   const enCoursTotal = dossiers.filter((d) => d.new_status !== 150 && d.new_status !== 20).length;
   const enAttenteBO = dossiers.filter((d) => d.new_status === 10).length;
-  const chequesAttente = dossiers.filter((d) => d.new_status > 70 && d.new_status < 150).length;
+  const chequesARemettre = dossiers.filter((d) => d.new_payment_method === 1 && d.new_status === 120).length;
+  const chequesEnTransit = dossiers.filter((d) => d.new_payment_method === 1 && d.new_status === 130).length;
+  const chequesEnAgence = dossiers.filter((d) => d.new_payment_method === 1 && d.new_status === 140).length;
+  const chequesAttente = chequesARemettre + chequesEnTransit + chequesEnAgence;
   const payesCount = dossiers.filter((d) => d.new_status === 150).length;
 
   // Sub-stat counts by workflow stage
@@ -104,13 +107,8 @@ export default function DashboardBO() {
   const dossiersAgence = dossiers.filter((d) => d.new_status >= 120 && d.new_status <= 140).length;
 
   // Conformité du délai entre la date de facture et la réception au BO.
-  const receiptDeadlineDossiers = dossiers.filter((d) => isInvoiceReceiptDeadlineType(d.new_document_type));
-  const compliantCount = receiptDeadlineDossiers.filter((d) =>
-    !isInvoiceReceiptOverdue(d.new_invoice_date, d.new_reception_date, invoiceReceiptLimitDays),
-  ).length;
-  const complianceRate = receiptDeadlineDossiers.length > 0
-    ? Math.round((compliantCount / receiptDeadlineDossiers.length) * 100)
-    : 100;
+  const receiptCompliance = calculateInvoiceReceiptCompliance(dossiers, invoiceReceiptLimitDays);
+  const complianceRate = receiptCompliance.rate;
 
   const completedCount = dossiers.filter((d) => d.new_status === 150).length;
   const completedRate = totalDossiersCount > 0 ? Math.round((completedCount / totalDossiersCount) * 100) : 0;
@@ -475,22 +473,38 @@ export default function DashboardBO() {
           iconBgClass="bg-violet-50 dark:bg-violet-500/10"
           animationDelay="60ms"
           onClick={() => navigate("/bo/remises")}
-          subtext={<span className="text-xs text-slate-400">logistique &amp; remise</span>}
+          subtext={
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-medium text-slate-500 dark:text-slate-400">
+              <span className="inline-flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-blue-500" />{chequesARemettre} en attente</span>
+              <span className="inline-flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-violet-500" />{chequesEnTransit} vers l’agence</span>
+              <span className="inline-flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />{chequesEnAgence} en agence</span>
+            </span>
+          }
         />
         <KpiCard
           title="Conformité factures / avoirs"
           icon={Sparkles}
-          value={`${complianceRate}%`}
+          value={receiptCompliance.evaluatedCount > 0 ? `${complianceRate}%` : "—"}
           loading={loading}
           iconColorClass="text-teal-500 dark:text-teal-400"
           iconBgClass="bg-teal-50 dark:bg-teal-500/10"
           animationDelay="120ms"
           subtext={
             <>
-              {complianceRate >= 80 ? (
-                <><TrendingUp className="w-3.5 h-3.5 text-teal-500" /><span className="text-xs font-semibold text-teal-500">Conforme</span></>
+              {receiptCompliance.evaluatedCount === 0 ? (
+                <span className="text-xs text-slate-400">Aucune facture ou avoir à évaluer</span>
               ) : (
-                <span className="text-xs font-semibold text-amber-500">Amélioration requise</span>
+                <>
+                  {complianceRate >= 80 && <TrendingUp className="w-3.5 h-3.5 text-teal-500" />}
+                  <span className={`text-xs font-semibold ${complianceRate >= 80 ? "text-teal-500" : "text-amber-500"}`}>
+                    {receiptCompliance.compliantCount}/{receiptCompliance.evaluatedCount} conformes
+                  </span>
+                  {receiptCompliance.missingDateCount > 0 && (
+                    <span className="text-[11px] text-amber-600 dark:text-amber-400">
+                      · {receiptCompliance.missingDateCount} sans dates, exclus
+                    </span>
+                  )}
+                </>
               )}
             </>
           }
@@ -526,7 +540,7 @@ export default function DashboardBO() {
                 </div>
                 <div className="mt-1.5 flex items-center gap-1.5">
                   <TrendingUp className="w-3.5 h-3.5 text-teal-500" />
-                  <span className="text-xs font-semibold text-teal-500">{complianceRate}%</span>
+                  <span className="text-xs font-semibold text-teal-500">{receiptCompliance.evaluatedCount > 0 ? `${complianceRate}%` : "—"}</span>
                   <span className="text-xs text-slate-400">conformes SLA</span>
                 </div>
               </div>

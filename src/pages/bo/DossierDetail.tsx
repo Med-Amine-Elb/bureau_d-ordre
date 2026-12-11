@@ -161,7 +161,7 @@ export default function DossierDetail() {
             </span>
           </div>
           <p className="text-slate-500 dark:text-slate-400 flex items-center gap-2">
-            Créé le {new Date(dossier.new_reception_date).toLocaleDateString('fr-FR')} par <span className="font-semibold text-slate-700 dark:text-slate-300">Bureau d'Ordre</span>
+            Créé le {dossier.new_reception_date ? new Date(dossier.new_reception_date).toLocaleDateString('fr-FR') : "Date non renseignée"} par <span className="font-semibold text-slate-700 dark:text-slate-300">Bureau d'Ordre</span>
           </p>
         </div>
 

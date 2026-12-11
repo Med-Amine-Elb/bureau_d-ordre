@@ -113,7 +113,7 @@ export default function DossiersListPrescripteur() {
     const matchesFournisseur = matchesSupplierFilter(d.new_supplier_id, filterFournisseur);
 
     const matchesDate =
-      !filterDate || d.new_reception_date.startsWith(filterDate);
+      !filterDate || d.new_reception_date?.startsWith(filterDate);
 
     return matchesSearch && matchesType && matchesStatus && matchesFournisseur && matchesDate;
   });
@@ -333,7 +333,7 @@ export default function DossiersListPrescripteur() {
                       <div className="flex flex-col gap-1 text-sm">
                         <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
                           <ArrowDown className="w-3.5 h-3.5 text-blue-500" />
-                          <span>Reçu: {format(parseISO(dossier.new_reception_date), "dd MMM yyyy", { locale: fr })}</span>
+                          <span>Reçu: {dossier.new_reception_date ? format(parseISO(dossier.new_reception_date), "dd MMM yyyy", { locale: fr }) : "—"}</span>
                         </div>
                         {dossier.new_document_type === 600 ? (
                           dossier.new_date_livraison && (

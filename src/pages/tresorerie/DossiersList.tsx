@@ -305,7 +305,7 @@ export default function DossiersListTresorerie() {
                       {dossier.new_date_accuse ? format(parseISO(dossier.new_date_accuse), "dd MMM yyyy", { locale: fr }) : "-"}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      {differenceInDays(new Date(), parseISO(dossier.new_reception_date))} jours
+                      {dossier.new_reception_date ? `${differenceInDays(new Date(), parseISO(dossier.new_reception_date))} jours` : "—"}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right">
                       <div className="flex items-center justify-end gap-2" onClick={e => e.stopPropagation()}>

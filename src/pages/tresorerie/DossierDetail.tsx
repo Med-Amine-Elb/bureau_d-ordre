@@ -323,7 +323,7 @@ export default function DossierDetailTresorerie() {
             </span>
           </div>
           <p className="text-slate-500 dark:text-slate-400 flex items-center gap-2">
-            Créé le {new Date(dossier.new_reception_date).toLocaleDateString('fr-FR')} par <span className="font-semibold text-slate-700 dark:text-slate-300">Bureau d'Ordre</span>
+            Créé le {dossier.new_reception_date ? new Date(dossier.new_reception_date).toLocaleDateString('fr-FR') : "Date non renseignée"} par <span className="font-semibold text-slate-700 dark:text-slate-300">Bureau d'Ordre</span>
           </p>
         </div>
 
@@ -416,7 +416,7 @@ export default function DossierDetailTresorerie() {
                       <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1 block">Date de réception</label>
                       <div className="font-medium text-slate-900 dark:text-slate-100 flex items-center gap-2">
                         <Calendar className="w-4 h-4 text-slate-400" />
-                        {format(parseISO(dossier.new_reception_date), "dd MMM yyyy", { locale: fr })}
+                        {dossier.new_reception_date ? format(parseISO(dossier.new_reception_date), "dd MMM yyyy", { locale: fr }) : "—"}
                       </div>
                     </div>
                     <div>
@@ -605,7 +605,7 @@ export default function DossierDetailTresorerie() {
                             <input
                               type="text"
                               required
-                              placeholder="e.g. Attijariwafa Bank, BCP..."
+                              placeholder="Saisir le nom de la banque..."
                               className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg text-sm dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                               value={banqueEmettrice}
                               onChange={(e) => setBanqueEmettrice(e.target.value)}
@@ -635,7 +635,7 @@ export default function DossierDetailTresorerie() {
                         <input
                           type="text"
                           required
-                          placeholder="Ex: 011123456789012345678901"
+                          placeholder="Saisir le numéro de compte bancaire..."
                           maxLength={35}
                           className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg text-sm dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 font-mono"
                           value={compteBancaireDest}
@@ -857,7 +857,7 @@ export default function DossierDetailTresorerie() {
               <div className="relative pl-6">
                 <div className="absolute w-3 h-3 bg-white border-2 border-slate-300 rounded-full -left-[7px] top-1.5"></div>
                 <p className="text-sm font-bold text-slate-700 dark:text-slate-300">Création (BO)</p>
-                <p className="text-xs text-slate-500 mt-1">{format(parseISO(dossier.new_reception_date), "dd MMM yyyy", { locale: fr })}</p>
+                <p className="text-xs text-slate-500 mt-1">{dossier.new_reception_date ? format(parseISO(dossier.new_reception_date), "dd MMM yyyy", { locale: fr }) : "—"}</p>
               </div>
               <div className="relative pl-6">
                 <div className="absolute w-3 h-3 bg-white border-2 border-slate-300 rounded-full -left-[7px] top-1.5"></div>

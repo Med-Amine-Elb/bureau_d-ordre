@@ -268,7 +268,7 @@ export default function DossiersListDCF() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className="text-sm text-slate-600 dark:text-slate-400">
-                        {format(parseISO(dossier.new_reception_date), "dd MMM yyyy", { locale: fr })}
+                        {dossier.new_reception_date ? format(parseISO(dossier.new_reception_date), "dd MMM yyyy", { locale: fr }) : "—"}
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">

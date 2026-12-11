@@ -664,7 +664,7 @@ export const mapCrmEntityToDossier = (entity: any): Dossier => {
     new_po_number: entity.new_bcnumber || undefined,
     new_invoice_date: entity.new_invoicedate || undefined,
     new_description: entity.new_description || undefined,
-    new_reception_date: entity.new_receptiondate || new Date().toISOString(),
+    new_reception_date: entity.new_receptiondate || "",
     new_is_blocked: entity.new_isblocked || false,
     new_documents_complements: [],
     new_accuse_par: entity._new_acknowledged_by_id_value || undefined,
@@ -724,7 +724,7 @@ export const mapDossierToCrmEntity = (d: Partial<Dossier>): any => {
   if (d.new_po_number !== undefined) entity.new_bcnumber = d.new_po_number;
   if (d.new_invoice_date !== undefined) entity.new_invoicedate = d.new_invoice_date;
   if (d.new_description !== undefined) entity.new_description = d.new_description;
-  if (d.new_reception_date !== undefined) entity.new_receptiondate = d.new_reception_date;
+  if (d.new_reception_date) entity.new_receptiondate = d.new_reception_date;
   if (d.new_is_blocked !== undefined) entity.new_isblocked = d.new_is_blocked;
   if (d.new_payment_method !== undefined) entity.new_paymentmethod = mapFrontendPaymentMethodToCrm(d.new_payment_method);
   if (d.new_cheque_number !== undefined) entity.new_chequenumber = d.new_cheque_number;

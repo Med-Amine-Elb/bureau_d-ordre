@@ -30,7 +30,7 @@ import { dataService } from "@/lib/dataService";
 import type { Dossier } from "@/lib/dataService";
 import { differenceInDays, parseISO } from "date-fns";
 import { PremiumGauge } from "@/components/PremiumGauge";
-import { isInvoiceReceiptDeadlineType, isInvoiceReceiptOverdue } from "@/lib/invoiceReceiptDeadline";
+import { calculateInvoiceReceiptCompliance, isInvoiceReceiptDeadlineType } from "@/lib/invoiceReceiptDeadline";
 
 
 
@@ -144,14 +144,8 @@ export default function AdminDashboard() {
     d.new_status === 20 && isInvoiceReceiptDeadlineType(d.new_document_type),
   ).length;
 
-  const receiptDeadlineDossiers = dossiers.filter((d) => isInvoiceReceiptDeadlineType(d.new_document_type));
-  const compliantCount = receiptDeadlineDossiers.filter((d) =>
-    !isInvoiceReceiptOverdue(d.new_invoice_date, d.new_reception_date, invoiceReceiptLimitDays),
-  ).length;
-
-  const complianceRate = receiptDeadlineDossiers.length > 0
-    ? Math.round((compliantCount / receiptDeadlineDossiers.length) * 100)
-    : 100;
+  const receiptCompliance = calculateInvoiceReceiptCompliance(dossiers, invoiceReceiptLimitDays);
+  const complianceRate = receiptCompliance.rate;
   const averageDelayDays = totalDossiers > 0 ? 5.2 : 0;
 
   // Status breakdown grouped
@@ -170,7 +164,7 @@ export default function AdminDashboard() {
   };
 
   dossiers.forEach((d) => {
-    if (!d.new_is_blocked) return;
+    if (!d.new_is_blocked || !d.new_reception_date) return;
     const age = differenceInDays(new Date(), parseISO(d.new_reception_date));
     let bracket: "Moins de 5j" | "5 à 10j" | "Plus de 10j" = "Moins de 5j";
     if (age > 10) bracket = "Plus de 10j";
@@ -194,6 +188,7 @@ export default function AdminDashboard() {
     trendDataMap[label] = 0;
   }
   dossiers.forEach((d) => {
+    if (!d.new_reception_date) return;
     const dDate = new Date(d.new_reception_date);
     const label = dDate.toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
     if (label in trendDataMap) {
@@ -221,13 +216,13 @@ export default function AdminDashboard() {
         description: "Le volume de dossiers bloqués reste sous contrôle."
       });
     }
-    if (complianceRate < 85) {
+    if (receiptCompliance.evaluatedCount > 0 && complianceRate < 85) {
       insightsList.push({
         type: "warning",
         title: "Respect SLA",
         description: `Seul ${complianceRate}% respectent le délai réglementaire.`
       });
-    } else {
+    } else if (receiptCompliance.evaluatedCount > 0) {
       insightsList.push({
         type: "success",
         title: "SLA Excellent",
@@ -400,7 +395,7 @@ export default function AdminDashboard() {
                 </div>
                 <div className="mt-1.5 flex items-center gap-1.5">
                   <TrendingUp className="w-3.5 h-3.5 text-teal-500" />
-                  <span className="text-xs font-semibold text-teal-500">{complianceRate}%</span>
+                  <span className="text-xs font-semibold text-teal-500">{receiptCompliance.evaluatedCount > 0 ? `${complianceRate}%` : "—"}</span>
                   <span className="text-xs text-slate-400">conformes SLA</span>
                 </div>
               </div>
@@ -539,7 +534,15 @@ export default function AdminDashboard() {
               </button>
             </div>
 
-            <PremiumGauge rate={complianceRate} count={compliantCount} total={receiptDeadlineDossiers.length} />
+            <PremiumGauge rate={complianceRate} count={receiptCompliance.compliantCount} total={receiptCompliance.evaluatedCount} caption="conformes" />
+            {receiptCompliance.missingDateCount > 0 && (
+              <p className="mt-2 text-center text-xs text-amber-600 dark:text-amber-400">
+                {receiptCompliance.missingDateCount} dossier(s) exclus : date de facture/avoir ou de réception manquante.
+              </p>
+            )}
+            {receiptCompliance.totalInScope === 0 && (
+              <p className="mt-2 text-center text-xs text-slate-500">Aucune facture ou aucun avoir à évaluer.</p>
+            )}
 
             <div className="flex justify-center mt-3">
               <button className="px-3.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-[11px] font-bold text-slate-700 dark:text-slate-300 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
