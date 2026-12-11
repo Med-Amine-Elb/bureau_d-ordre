@@ -496,7 +496,7 @@ export default function AdminDossiers() {
                 <textarea
                   required
                   rows={3}
-                  placeholder="Expliquez la raison de ce forçage manuel (ex: déblocage par email de la direction générale...)"
+                  placeholder="Indiquer la raison du forçage manuel..."
                   value={newCommentaire}
                   onChange={(e) => setNewCommentaire(e.target.value)}
                   className="w-full px-4 py-3 border border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1F3B73]/20 text-sm text-slate-950 dark:text-white"
@@ -553,7 +553,7 @@ export default function AdminDossiers() {
                 </label>
                 <input
                   type="text"
-                  placeholder="Ex: Sarah Alaoui"
+                  placeholder="Saisir le nom du prescripteur..."
                   value={newPrescripteur}
                   onChange={(e) => setNewPrescripteur(e.target.value)}
                   className="w-full px-4 py-3 border border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1F3B73]/20 text-sm text-slate-950 dark:text-white"
@@ -567,7 +567,7 @@ export default function AdminDossiers() {
                 </label>
                 <input
                   type="text"
-                  placeholder="Ex: Karim Idrissi"
+                  placeholder="Saisir le nom du comptable DCF..."
                   value={newCollecteurDcf}
                   onChange={(e) => setNewCollecteurDcf(e.target.value)}
                   className="w-full px-4 py-3 border border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1F3B73]/20 text-sm text-slate-950 dark:text-white"
@@ -581,7 +581,7 @@ export default function AdminDossiers() {
                 </label>
                 <input
                   type="text"
-                  placeholder="Ex: Meryem Touimi"
+                  placeholder="Saisir le nom du responsable de trésorerie..."
                   value={newCollecteurTreso}
                   onChange={(e) => setNewCollecteurTreso(e.target.value)}
                   className="w-full px-4 py-3 border border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1F3B73]/20 text-sm text-slate-950 dark:text-white"

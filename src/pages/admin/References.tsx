@@ -479,7 +479,7 @@ export default function AdminReferences() {
                   id="agency-name"
                   type="text"
                   required
-                  placeholder="Ex: Casa Anfa"
+                  placeholder="Saisir le nom de l'agence..."
                   value={agenceName}
                   onChange={(e) => setAgenceName(e.target.value)}
                   className="w-full px-4 py-3 border border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1F3B73]/20 text-sm text-slate-950 dark:text-white font-semibold"
@@ -492,7 +492,7 @@ export default function AdminReferences() {
                   id="agency-city"
                   type="text"
                   required
-                  placeholder="Ex: Casablanca"
+                  placeholder="Saisir la ville..."
                   value={agenceVille}
                   onChange={(e) => setAgenceVille(e.target.value)}
                   className="w-full px-4 py-3 border border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1F3B73]/20 text-sm text-slate-950 dark:text-white"

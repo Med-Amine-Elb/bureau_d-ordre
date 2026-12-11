@@ -318,7 +318,7 @@ export default function Login() {
                 type="text"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                placeholder="nom.prenom@sbm.ma"
+                placeholder="Saisir votre adresse e-mail"
                 required
                 className="w-full bg-[#F0F1F4] text-[#111827] placeholder-slate-400 text-sm py-3 px-4 rounded-[10px] border-0 focus:bg-white focus:ring-2 focus:ring-[#1F3B73]/20 focus:outline-none transition-all"
               />

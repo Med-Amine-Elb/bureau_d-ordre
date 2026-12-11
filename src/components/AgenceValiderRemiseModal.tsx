@@ -136,7 +136,7 @@ export default function AgenceValiderRemiseModal({
               <textarea
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
-                placeholder="Ex: Remis à Mr. Alaoui (Carte d'identité nationale présentée)..."
+                placeholder="Saisir les détails de la remise..."
                 rows={3}
                 className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 text-sm focus:ring-2 focus:ring-blue-500/20 outline-none text-slate-900 dark:text-white resize-none"
               />

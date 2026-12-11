@@ -496,7 +496,7 @@ export default function RemiseCheque() {
                           required
                           value={modeEnvoi}
                           onChange={(e) => setModeEnvoi(e.target.value)}
-                          placeholder="Ex: Amana Express (N° Suivi: AB12345)"
+                          placeholder="Saisir le transporteur et le numéro de suivi..."
                           className="w-full p-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-500/20"
                         />
                       </div>

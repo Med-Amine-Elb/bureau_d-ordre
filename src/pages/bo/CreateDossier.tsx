@@ -29,6 +29,7 @@ export default function CreateDossier() {
   const isEditing = !!editDossier;
   const isCorrection = editDossier?.new_status === 90;
   const [activeStep, setActiveStep] = useState(1);
+  const [reviewReady, setReviewReady] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [successModalOpen, setSuccessModalOpen] = useState(false);
@@ -37,7 +38,6 @@ export default function CreateDossier() {
   const [suppliers, setSuppliers] = useState<FournisseurLookup[]>([]);
   const [companies, setCompanies] = useState<CompanyLookup[]>([]);
   const [departments, setDepartments] = useState<DepartmentLookup[]>([]);
-  const [users, setUsers] = useState<SystemUser[]>([]);
   const [prescripteurs, setPrescripteurs] = useState<SystemUser[]>([]);
   const [prescripteursLoading, setPrescripteursLoading] = useState(false);
   const [dcfCollectors, setDcfCollectors] = useState<SystemUser[]>([]);
@@ -51,6 +51,16 @@ export default function CreateDossier() {
   const [dossierLieInput, setDossierLieInput] = useState("");
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [linkedDossierDrawerOpen, setLinkedDossierDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    if (activeStep !== 3) {
+      setReviewReady(false);
+      return;
+    }
+
+    const timer = window.setTimeout(() => setReviewReady(true), 400);
+    return () => window.clearTimeout(timer);
+  }, [activeStep]);
 
   useEffect(() => {
     let cancelled = false;
@@ -72,7 +82,6 @@ export default function CreateDossier() {
         setSuppliers(result.suppliers);
         setCompanies(result.companies);
         setDepartments(result.departments);
-        setUsers(result.users);
         setAllDossiers(result.dossiers);
         setLookupErrors(result.errors);
       } catch {
@@ -111,8 +120,10 @@ export default function CreateDossier() {
     numero_dossier: editDossier
       ? editDossier.new_folder_number
       : `DOS-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
-    date_reception: editDossier?.new_reception_date
-      ? new Date(editDossier.new_reception_date).toISOString().split("T")[0]
+    date_reception: editDossier
+      ? editDossier.new_reception_date
+        ? new Date(editDossier.new_reception_date).toISOString().split("T")[0]
+        : ""
       : new Date().toISOString().split("T")[0],
     fournisseur: editDossier?.new_supplier_guid || editDossier?.new_supplier_id || "",
     societe_gbm: editDossier?.new_company_guid || editDossier?.new_company_id || "",
@@ -303,7 +314,7 @@ export default function CreateDossier() {
     e.preventDefault();
     // Pressing Enter in a field can submit the HTML form implicitly.
     // Persist only from the final review step, after an explicit button click.
-    if (activeStep !== 3) return;
+    if (activeStep !== 3 || !reviewReady) return;
 
     const errorMsg = validateForm();
     if (errorMsg) {
@@ -350,7 +361,7 @@ export default function CreateDossier() {
       const payload = {
         new_folder_number: dataToSubmit.numero_dossier,
         new_supplier_id: isCourrier ? undefined : linkedOriginal?.new_supplier_guid || linkedOriginal?.new_supplier_id || dataToSubmit.fournisseur,
-        new_company_id: isCourrier ? undefined : linkedOriginal?.new_company_guid || linkedOriginal?.new_company_id || dataToSubmit.societe_gbm,
+        new_company_id: linkedOriginal?.new_company_guid || linkedOriginal?.new_company_id || dataToSubmit.societe_gbm,
         new_department_id: linkedOriginal?.new_department_guid || linkedOriginal?.new_department_id || dataToSubmit.direction,
         new_prescriber_id: isCourrier ? undefined : linkedOriginal?.new_prescriber_guid || linkedOriginal?.new_prescriber_id || dataToSubmit.prescripteur,
         new_document_type: Number(dataToSubmit.type_document),
@@ -631,7 +642,7 @@ export default function CreateDossier() {
                   <input
                     type="text"
                     required
-                    placeholder="Ex: Ahmed Yassine"
+                    placeholder="Saisir le nom du livreur..."
                     value={formData.livreur_nom}
                     onChange={(e) =>
                       setFormData({ ...formData, livreur_nom: e.target.value })
@@ -659,21 +670,16 @@ export default function CreateDossier() {
                 </div>
                 <div className="space-y-2">
                   <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                    Destinataire <span className="text-red-500">*</span>
+                    Destinataire du courrier <span className="text-red-500">*</span>
                   </label>
-                  <select
+                  <input
+                    type="text"
                     value={formData.personne_a_livrer}
-                    onChange={(e) =>
-                      setFormData({ ...formData, personne_a_livrer: e.target.value })
-                    }
+                    onChange={(e) => setFormData({ ...formData, personne_a_livrer: e.target.value })}
+                    placeholder="Saisir le nom du destinataire..."
                     required
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none"
-                  >
-                    <option value="" disabled>Sélectionner un destinataire...</option>
-                    {users.filter(u => !formData.direction || u.new_department_id === formData.direction).map(u => (
-                      <option key={u.systemuserid} value={u.systemuserid}>{u.fullname}</option>
-                    ))}
-                  </select>
+                  />
                 </div>
                 <div className="space-y-2">
                   <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
@@ -777,7 +783,7 @@ export default function CreateDossier() {
                     inputMode="numeric"
                     pattern="[0-9]*"
                     required={!isAvoir}
-                    placeholder="Ex: 2026089"
+                    placeholder="Saisir le numéro de facture..."
                     value={formData.numero_facture}
                     onChange={(e) =>
                       setFormData({
@@ -805,7 +811,7 @@ export default function CreateDossier() {
                     type="text"
                     inputMode="numeric"
                     pattern="[0-9]*"
-                    placeholder="Ex: 2026104"
+                    placeholder="Saisir le numéro de facture..."
                     value={formData.numero_bc}
                     onChange={(e) =>
                       setFormData({ ...formData, numero_bc: e.target.value.replace(/\D/g, "") })
@@ -1120,7 +1126,7 @@ export default function CreateDossier() {
                     <div className="flex justify-between gap-3"><dt className="text-slate-500">Société</dt><dd className="font-semibold text-slate-900 dark:text-white">{companies.find((item) => item.new_companyid === formData.societe_gbm)?.new_name || "—"}</dd></div>
                     <div className="flex justify-between gap-3"><dt className="text-slate-500">Direction</dt><dd className="font-semibold text-slate-900 dark:text-white">{departments.find((item) => item.new_departmentid === formData.direction)?.new_name || formData.direction || "—"}</dd></div>
                     <div className="flex justify-between gap-3"><dt className="text-slate-500">Livreur</dt><dd className="font-semibold text-slate-900 dark:text-white">{formData.livreur_nom || "—"}</dd></div>
-                    <div className="flex justify-between gap-3"><dt className="text-slate-500">Destinataire</dt><dd className="font-semibold text-slate-900 dark:text-white">{users.find((item) => item.systemuserid === formData.personne_a_livrer)?.fullname || "—"}</dd></div>
+                    <div className="flex justify-between gap-3"><dt className="text-slate-500">Destinataire du courrier</dt><dd className="font-semibold text-slate-900 dark:text-white">{formData.personne_a_livrer || "—"}</dd></div>
                     <div className="flex justify-between gap-3"><dt className="text-slate-500">Date de livraison</dt><dd className="font-semibold text-slate-900 dark:text-white">{formData.date_livraison || "—"}</dd></div>
                     <div><dt className="text-slate-500">Objet</dt><dd className="mt-1 font-semibold text-slate-900 dark:text-white">{formData.description || "—"}</dd></div>
                   </> : <>
@@ -1139,10 +1145,12 @@ export default function CreateDossier() {
                 </dl>
               </div>
             </div>
-            <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-700">
-              <h3 className="mb-2 text-sm font-bold text-slate-800 dark:text-slate-200">Pièces attendues</h3>
-              <p className="text-sm text-slate-600 dark:text-slate-400">{isAvoir ? "Facture Avoir" : isCourrier ? "Aucune pièce jointe définie pour ce type dans le formulaire actuel." : (requiredDocsPerType[formData.type_document] || []).join(" · ") || "Aucune pièce définie"}</p>
-            </div>
+            {!isCourrier && (
+              <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-700">
+                <h3 className="mb-2 text-sm font-bold text-slate-800 dark:text-slate-200">Pièces attendues</h3>
+                <p className="text-sm text-slate-600 dark:text-slate-400">{isAvoir ? "Facture Avoir" : (requiredDocsPerType[formData.type_document] || []).join(" · ") || "Aucune pièce définie"}</p>
+              </div>
+            )}
           </section>
         )}
 
@@ -1156,7 +1164,7 @@ export default function CreateDossier() {
               Continuer <span aria-hidden="true">→</span>
             </button>
           ) : (
-            <button type="submit" disabled={loading} className="flex items-center gap-2 rounded-xl bg-primary px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-500/20 transition-colors hover:bg-primary-hover disabled:opacity-60">
+            <button type="submit" disabled={loading || !reviewReady} className="flex items-center gap-2 rounded-xl bg-primary px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-500/20 transition-colors hover:bg-primary-hover disabled:opacity-60">
               <Save className="h-4 w-4" /> {loading ? "Enregistrement…" : "Enregistrer le dossier"}
             </button>
           )}
